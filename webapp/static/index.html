@@ -1,0 +1,1499 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RADAR reader</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --bg: #f4f5f7; --panel: #ffffff; --panel-2: #f8f9fb; --text: #15181c; --muted: #5b6570;
+    --border: #dce0e5; --accent: #0f766e; --accent-ink: #ffffff; --accent-soft: #e2f3f1;
+    --warn-bg: #fff6e5; --warn-text: #7a4a00; --warn-border: #f3d7a1;
+    --error-bg: #fdecea; --error-text: #a3261a; --user-bubble: #e9eef5;
+    --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 1px 3px rgba(16, 24, 40, .08);
+    --radius: 10px;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d0f12; --panel: #15191e; --panel-2: #1b2026; --text: #e6e9ed; --muted: #97a1ac;
+      --border: #2a3139; --accent: #2cc5b3; --accent-ink: #04211d; --accent-soft: #10302c;
+      --warn-bg: #2a210f; --warn-text: #f2c46d; --warn-border: #4d3c17;
+      --error-bg: #34140f; --error-text: #ff9b8f; --user-bubble: #1f2731;
+      --shadow: none;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    display: flex; flex-direction: column;
+  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  header {
+    display: flex; align-items: center; gap: 12px; padding: 10px 20px;
+    border-bottom: 1px solid var(--border); background: var(--panel);
+  }
+  header h1 { font-size: 16px; margin: 0; font-weight: 650; letter-spacing: .2px; }
+  header .tag { color: var(--muted); font-size: 12.5px; }
+  .status { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px;
+    color: var(--muted); padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px; max-width: 55%; }
+  .status span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #c49a1a; flex: none; }
+  .dot.ready { background: #16a34a; } .dot.error { background: #dc2626; } .dot.mock { background: #6366f1; }
+  .dot.loading { animation: pulse 1.2s infinite; }
+  @keyframes pulse { 50% { opacity: .35; } }
+
+  main { flex: 1; min-height: 0; display: grid; grid-template-columns: var(--left-width, 440px) 12px minmax(0, 1fr); gap: 0 4px; padding: 16px 20px; }
+  .splitter { position: relative; cursor: col-resize; touch-action: none; outline: none; }
+  .splitter::after { content: ""; position: absolute; top: 0; bottom: 0; left: 5px; width: 2px; border-radius: 2px; background: var(--border); transition: background .15s; }
+  .splitter:hover::after, .splitter:focus-visible::after, body.resizing .splitter::after { background: var(--accent); }
+  body.resizing { cursor: col-resize; user-select: none; }
+  .col { min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+  .left { overflow-y: auto; padding-right: 4px; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+  .card > .hd { padding: 10px 14px; border-bottom: 1px solid var(--border); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .card > .hd h2 { font-size: 13px; margin: 0; font-weight: 600; }
+  .card > .bd { padding: 12px 14px; }
+  .muted { color: var(--muted); }
+  .small { font-size: 12.5px; }
+
+  .drop {
+    border: 2px dashed var(--border); border-radius: var(--radius); background: var(--panel);
+    padding: 22px 16px; text-align: center; cursor: pointer; transition: border-color .15s, background .15s;
+  }
+  .drop:hover, .drop:focus-visible { border-color: var(--accent); outline: none; }
+  .drop.compact { padding: 12px 14px; text-align: left; display: flex; align-items: center; gap: 10px; }
+  .drop.compact .drop-sub, .drop.compact .drop-icon { display: none; }
+  .drop-icon { font-size: 26px; line-height: 1; margin-bottom: 6px; opacity: .7; }
+  .drop-title { font-weight: 600; }
+  .drop-sub { color: var(--muted); font-size: 12.5px; margin: 6px 0 12px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .btn {
+    border: 1px solid var(--border); background: var(--panel-2); border-radius: 8px; padding: 6px 12px;
+    cursor: pointer; white-space: nowrap;
+  }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+  .btn.danger { color: var(--error-text); }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .btn.sm { padding: 3px 9px; font-size: 12.5px; }
+  .drop.compact .btns { margin-left: auto; flex-wrap: nowrap; }
+  .drop.compact .btn { padding: 4px 10px; font-size: 12.5px; }
+
+  body.dragging::after {
+    content: "Drop to load"; position: fixed; inset: 10px; border: 3px dashed var(--accent); border-radius: 16px;
+    background: color-mix(in srgb, var(--bg) 80%, transparent); display: grid; place-items: center;
+    font-size: 22px; font-weight: 650; color: var(--accent); pointer-events: none; z-index: 10;
+  }
+
+  .progress { height: 4px; background: var(--border); border-radius: 4px; overflow: hidden; margin-top: 10px; }
+  .progress > div { height: 100%; width: 0; background: var(--accent); transition: width .1s; }
+  .progress.indeterminate > div { width: 30%; animation: slide 1s infinite ease-in-out; }
+  @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+
+  .facts { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; font-size: 12.5px; }
+  .facts dt { color: var(--muted); } .facts dd { margin: 0; font-variant-numeric: tabular-nums; }
+  .notes { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+  .notes li { background: var(--warn-bg); color: var(--warn-text); border: 1px solid var(--warn-border);
+    border-radius: 8px; padding: 6px 10px; font-size: 12.5px; }
+  .error-box { background: var(--error-bg); color: var(--error-text); border-radius: 8px; padding: 8px 10px; font-size: 13px; margin-top: 10px; }
+
+  label.field { display: grid; gap: 3px; font-size: 12.5px; color: var(--muted); }
+  label.field input, label.field select, select.input {
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 7px; padding: 5px 8px; color: var(--text); width: 100%;
+  }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .seg button { border: 0; background: transparent; padding: 5px 12px; cursor: pointer; }
+  .seg button + button { border-left: 1px solid var(--border); }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  .seg kbd { font: 10px var(--mono); opacity: .65; margin-left: 4px; }
+
+  .viewer { position: relative; background: #000; border-radius: 8px; overflow: hidden; aspect-ratio: 1; margin: 10px auto 0;
+    width: min(100%, calc(100vh - 210px)); min-width: min(100%, 280px); }
+  .hd kbd, .btn kbd { font: 10px var(--mono); opacity: .65; margin-left: 4px; }
+  /* Expanded: the viewer card fills the window; controls keep the image's width. */
+  body.viewer-expanded { overflow: hidden; }
+  body.viewer-expanded #viewerCard { position: fixed; inset: 0; z-index: 30; border: 0; border-radius: 0; overflow: auto; }
+  body.viewer-expanded #viewerCard > .bd { width: min(100%, calc(100vh - 150px)); margin: 0 auto; }
+  body.viewer-expanded #viewerCard .viewer { width: 100%; }
+  body.viewer-expanded #viewerHint { display: none; }
+  .viewer .stage { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 100%; height: 100%; }
+  .viewer canvas { width: 100%; height: 100%; display: block; outline: none; }
+  .viewer.measuring canvas { cursor: crosshair; }
+  .viewer svg.overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .overlay .m { fill: none; stroke: #ffd84a; }
+  .overlay .m.preview { stroke-dasharray: 4 3; }
+  .overlay .end { fill: #ffd84a; }
+  .overlay .outline { fill: none; stroke: #2cc5b3; stroke-dasharray: 6 4; stroke-width: 1.5; }
+  .overlay text.outline-label { fill: #2cc5b3; }
+  .overlay text { fill: #ffd84a; stroke: #000; paint-order: stroke; stroke-linejoin: round; font-family: var(--mono); }
+  .measures { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 3px; font: 12px var(--mono); }
+  .measures li { display: flex; gap: 8px; align-items: baseline; justify-content: space-between; }
+  .measures .go { cursor: pointer; }
+  .measures .go:hover { color: var(--accent); }
+  .measures .x { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 14px; line-height: 1; padding: 0 4px; }
+  .measures .x:hover { color: var(--error-text); }
+  .viewer .ori { position: absolute; color: #f5d76e; font: 600 12px var(--mono); text-shadow: 0 0 3px #000; pointer-events: none; }
+  .viewer .ori.t { top: 6px; left: 50%; transform: translateX(-50%); }
+  .viewer .ori.b { bottom: 6px; left: 50%; transform: translateX(-50%); }
+  .viewer .ori.l { left: 8px; top: 50%; transform: translateY(-50%); }
+  .viewer .ori.r { right: 8px; top: 50%; transform: translateY(-50%); }
+  .slice-info { font: 11.5px var(--mono); color: var(--muted); text-align: center; margin-top: 2px; }
+  .viewer .busy { position: absolute; inset: 0; display: grid; place-items: center; color: #ddd; background: rgba(0,0,0,.55); font-size: 13px; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+
+  .panel { min-height: 0; flex: 1; display: flex; flex-direction: column; }
+  .panel > .bd { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+  .panel > .ft { border-top: 1px solid var(--border); padding: 8px 14px; }
+  .tabs { display: inline-flex; flex-wrap: wrap; gap: 2px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 2px; }
+  .tabs button { border: 0; background: transparent; border-radius: 6px; padding: 3px 12px; cursor: pointer; color: var(--muted); }
+  .tabs button:hover { color: var(--text); }
+  .tabs button[aria-selected="true"] { background: var(--panel); color: var(--text); font-weight: 600; box-shadow: var(--shadow); }
+  .empty { margin: auto; text-align: center; color: var(--muted); max-width: 440px; }
+  .empty h3 { color: var(--text); margin: 0 0 6px; font-size: 15px; }
+  .status-line { color: var(--muted); font-size: 12.5px; display: flex; gap: 8px; align-items: center; }
+  .spinner { width: 12px; height: 12px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; flex: none; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .tabpanel { display: flex; flex-direction: column; gap: 10px; }
+  .note { color: var(--muted); font-size: 12.5px; margin: 0; }
+  .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  table.res { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.res th { text-align: left; font-weight: 600; color: var(--muted); font-size: 12px; padding: 4px 10px 4px 0; border-bottom: 1px solid var(--border); }
+  table.res td { padding: 5px 10px 5px 0; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  table.res tr.click { cursor: pointer; }
+  table.res tr.click:hover td { background: var(--panel-2); }
+  table.res td.grouphd { padding-top: 12px; font-weight: 600; font-size: 12.5px; }
+  .num { font: 12px var(--mono); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  th.num { font-family: inherit; font-weight: 600; }
+  .grp { color: var(--muted); font-size: 12px; }
+  .bar { position: relative; height: 10px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 3px; min-width: 70px; }
+  .bar > i { position: absolute; top: 0; bottom: 0; background: var(--accent); border-radius: 2px; }
+  .bar > i.neg { background: var(--muted); opacity: .5; }
+  .bar.div::before { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--muted); }
+  .call { font-size: 11.5px; border-radius: 5px; padding: 1px 7px; white-space: nowrap; }
+  .call.pos { background: var(--accent-soft); font-weight: 600; }
+  .call.neg { color: var(--muted); }
+  .phr { font-size: 12px; color: var(--muted); padding: 0 0 6px 10px; display: grid; gap: 1px; }
+  .phr b { color: var(--text); font-weight: 600; margin-top: 4px; }
+  .phr span { font-family: var(--mono); margin-right: 6px; }
+  .box { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; background: var(--panel-2); }
+  .input-row { display: flex; gap: 8px; align-items: center; }
+  input.search { flex: 1; min-width: 180px; background: var(--panel); border: 1px solid var(--border); border-radius: 7px; padding: 5px 9px; }
+  textarea:focus, select:focus, input:focus { outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 0; }
+  .organs { display: flex; flex-wrap: wrap; gap: 3px 14px; font-size: 12.5px; }
+  .organs label { display: inline-flex; gap: 5px; align-items: center; white-space: nowrap; }
+  .linkbtn { border: 0; background: none; color: var(--accent); cursor: pointer; padding: 0; font-size: 12.5px; }
+  .section h4 { margin: 10px 0 2px; font-size: 13.5px; }
+  .section p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .meta { display: flex; gap: 10px; align-items: center; color: var(--muted); font-size: 12px; margin-top: 6px; }
+  .opts select { background: var(--panel-2); border: 1px solid var(--border); border-radius: 6px; padding: 1px 4px; }
+  .disclaimer { color: var(--muted); font-size: 11.5px; }
+  [hidden] { display: none !important; }
+
+  @media (max-width: 900px) {
+    /* Stack the columns and let the page grow and scroll instead of squeezing both into one screen. */
+    html, body { height: auto; }
+    main { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 12px 16px; }
+    .splitter { display: none; }
+    .left { overflow: visible; padding-right: 0; }
+    .panel { min-height: 70vh; }
+    .drop.compact { flex-wrap: wrap; }
+    .drop.compact .btns { margin-left: 0; flex-wrap: wrap; }
+    .seg { max-width: 100%; flex-wrap: wrap; }
+    .seg button { padding: 5px 9px; white-space: nowrap; }
+    header { padding: 10px 16px; flex-wrap: wrap; }
+    .status { max-width: 100%; margin-left: 0; }
+  }
+  /* RADAR additions */
+  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; vertical-align: -1px; margin-right: 6px; border: 1px solid rgba(0,0,0,.25); }
+  .chip { font-size: 11px; border-radius: 5px; padding: 1px 6px; white-space: nowrap; color: var(--muted); border: 1px solid var(--border); }
+  .chip.warn { color: var(--warn-text); background: var(--warn-bg); border-color: var(--warn-border); }
+  table.res tr.flag td:first-child { font-weight: 600; }
+  table.res tr.sel td { background: var(--accent-soft); }
+  .toggle { display: inline-flex; gap: 5px; align-items: center; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+  .focus-chip { font-size: 12px; border: 1px solid var(--accent); color: var(--accent); border-radius: 999px; padding: 1px 4px 1px 9px; display: inline-flex; gap: 4px; align-items: center; }
+  .focus-chip button { border: 0; background: none; color: inherit; cursor: pointer; font-size: 14px; line-height: 1; padding: 0 4px; }
+  .linkrow { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; }
+  .linkrow a { color: var(--accent); }
+  .linkrow a[aria-disabled="true"] { color: var(--muted); pointer-events: none; }
+  .warnbox { background: var(--warn-bg); color: var(--warn-text); border: 1px solid var(--warn-border); border-radius: 8px; padding: 8px 10px; font-size: 12.5px; }
+  .drop.compact #loadDemo { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>RADAR</h1>
+  <span class="tag">Generalist abdominal CT model · DAMO Academy · research use only</span>
+  <div class="status" title=""><span class="dot loading" id="statusDot"></span><span id="statusText">Connecting…</span></div>
+</header>
+
+<main>
+  <section class="col left">
+    <div class="drop" id="drop" tabindex="0" role="button" aria-label="Drop or choose CT images">
+      <div class="drop-icon">⬇</div>
+      <div class="drop-title" id="dropTitle">Drop a CT here</div>
+      <div class="drop-sub">Contrast-enhanced abdominal CT: a DICOM folder or files, a .zip,<br>a NIfTI (.nii/.nii.gz), or a stack of JPEG/PNG axial slices</div>
+      <div class="row btns" style="justify-content:center">
+        <button class="btn" id="pickFiles" type="button">Choose files</button>
+        <button class="btn" id="pickFolder" type="button">Choose folder</button>
+        <button class="btn" id="loadDemo" type="button" hidden title="Load the sample scan that ships with DAMO's repository (data/demo_cases)">DAMO demo case</button>
+      </div>
+      <input type="file" id="fileInput" multiple hidden>
+      <input type="file" id="folderInput" webkitdirectory multiple hidden>
+    </div>
+    <div id="uploadState" hidden>
+      <div class="small muted" id="uploadText"></div>
+      <div class="progress" id="uploadBar"><div></div></div>
+    </div>
+    <div class="error-box" id="loadError" hidden></div>
+
+    <div class="card" id="caseCard" hidden>
+      <div class="hd"><h2>Volume</h2><span class="small muted" id="caseSource"></span>
+        <button class="btn sm danger" id="clearCase" style="margin-left:auto" type="button">Clear</button></div>
+      <div class="bd">
+        <label class="field" style="margin-bottom:10px">Study name, used for the exported summary
+          <input id="studyName" type="text" maxlength="120" autocomplete="off" spellcheck="false">
+        </label>
+        <dl class="facts" id="caseFacts"></dl>
+        <div id="seriesBox" hidden style="margin-top:10px">
+          <label class="field">DICOM series
+            <select id="seriesSelect"></select>
+          </label>
+        </div>
+        <ul class="notes" id="caseNotes"></ul>
+
+        <details id="jpegBox" hidden style="margin-top:10px" open>
+          <summary class="small" style="cursor:pointer;font-weight:600">JPEG/PNG reconstruction settings</summary>
+          <p class="small muted" style="margin:6px 0 8px">Enter the window the images were exported with and the scan geometry. These turn display pixels back into approximate HU.</p>
+          <div class="grid2">
+            <label class="field">Export window
+              <select id="jpegPreset">
+                <option value="40,400">Soft tissue (40 / 400)</option>
+                <option value="-600,1500">Lung (−600 / 1500)</option>
+                <option value="0,2000">Wide (0 / 2000)</option>
+                <option value="50,350">Mediastinum (50 / 350)</option>
+                <option value="400,1800">Bone (400 / 1800)</option>
+                <option value="custom">Custom</option>
+              </select>
+            </label>
+            <div class="grid2">
+              <label class="field">WL <input id="jpegWl" type="number" step="1" value="40"></label>
+              <label class="field">WW <input id="jpegWw" type="number" step="1" min="1" value="400"></label>
+            </div>
+            <label class="field">Display FOV (mm) <input id="jpegFov" type="number" step="1" min="10" value="350"></label>
+            <label class="field">Slice spacing (mm) <input id="jpegDz" type="number" step="0.1" min="0.1" value="2.5"></label>
+            <label class="field" style="grid-column:1/-1">Slice order (files sorted by name)
+              <select id="jpegOrder">
+                <option value="1">First image is the most superior (head first)</option>
+                <option value="0">First image is the most inferior (feet first)</option>
+              </select>
+            </label>
+          </div>
+          <div class="row" style="margin-top:8px"><button class="btn sm primary" id="jpegApply" type="button">Rebuild volume</button></div>
+        </details>
+      </div>
+    </div>
+
+    <div class="card" id="viewerCard" hidden>
+      <div class="hd"><h2>Viewer</h2><span class="small muted" id="viewerSub">model input</span>
+        <div class="seg" id="sourceSeg" role="group" aria-label="Image shown" style="margin-left:auto">
+          <button type="button" data-source="crop" aria-pressed="true" title="What RADAR reads: 1 × 1 × 5 mm, HU clipped to −300…400, cropped to the body and padded (O to switch)">Model input</button>
+          <button type="button" data-source="original" aria-pressed="false" title="The full-resolution scan, with the model input's extent outlined (O to switch)">Original<kbd>O</kbd></button>
+        </div>
+        <button class="btn sm" id="expandViewer" type="button" title="Fill the window with the viewer (F); Esc to return">Expand<kbd>F</kbd></button></div>
+      <div class="bd">
+        <div class="row" style="justify-content:space-between">
+          <div class="row">
+            <button class="btn sm" id="segBtn" type="button" aria-pressed="false" disabled
+              title="Overlay RADAR's organ segmentation on the model input (M)">Organs<kbd>M</kbd></button>
+            <span class="focus-chip" id="focusChip" hidden><span id="focusName"></span><button type="button" id="focusClear" title="Show all organs" aria-label="Show all organs">×</button></span>
+          </div>
+          <div class="seg" id="planeSeg" role="group" aria-label="Plane">
+            <button type="button" data-plane="axial" aria-pressed="true">Ax</button>
+            <button type="button" data-plane="coronal" aria-pressed="false">Cor</button>
+            <button type="button" data-plane="sagittal" aria-pressed="false">Sag</button>
+          </div>
+        </div>
+        <div class="viewer">
+          <div class="stage" id="stage">
+            <canvas id="canvas" width="256" height="256" tabindex="0" aria-label="CT slice viewer; scroll or use arrow keys to change slice"></canvas>
+            <svg class="overlay" id="overlay" viewBox="0 0 256 256" preserveAspectRatio="none" aria-hidden="true"></svg>
+          </div>
+          <span class="ori t" id="oriT">A</span><span class="ori b" id="oriB">P</span>
+          <span class="ori l" id="oriL">R</span><span class="ori r" id="oriR">L</span>
+          <div class="busy" id="viewerBusy" hidden>Preparing…</div>
+        </div>
+        <input type="range" id="slice" min="0" max="95" value="48" aria-label="Slice">
+        <div class="slice-info" id="sliceInfo"></div>
+        <div class="row" style="justify-content:space-between">
+          <div class="seg" id="windowSeg" role="group" aria-label="Display window">
+            <button type="button" data-w="40,400" data-key="1" aria-pressed="true" title="Soft tissue: W 400 / L 40 (key 1)">Soft tissue<kbd>1</kbd></button>
+            <button type="button" data-w="-600,1500" data-key="2" aria-pressed="false" title="Lung: W 1500 / L −600 (key 2); the model input holds nothing below −300 HU">Lung<kbd>2</kbd></button>
+            <button type="button" data-w="30,150" data-key="3" aria-pressed="false" title="Liver: W 150 / L 30 (key 3)">Liver<kbd>3</kbd></button>
+            <button type="button" data-w="400,1800" data-key="4" aria-pressed="false" title="Bone: W 1800 / L 400 (key 4); the model input holds nothing above 400 HU">Bone<kbd>4</kbd></button>
+          </div>
+          <div class="row small">
+            <a class="muted" id="dlVolume" href="#" download>Volume .nii</a>
+            <a class="muted" id="dlCrop" href="#" download>Model input .nii.gz</a>
+          </div>
+        </div>
+        <div class="row" style="justify-content:space-between;margin-top:8px">
+          <div class="seg" id="toolSeg" role="group" aria-label="Measurement tool">
+            <button type="button" data-tool="ruler" aria-pressed="false" title="Ruler: drag across the image to measure a distance (R)">Ruler<kbd>R</kbd></button>
+            <button type="button" data-tool="roi" aria-pressed="false" title="Oval ROI: drag out an ellipse to measure Hounsfield units (E)">Oval ROI<kbd>E</kbd></button>
+          </div>
+          <button class="btn sm" id="clearMeasures" type="button" hidden>Clear measurements</button>
+        </div>
+        <ul class="measures" id="measureList" aria-label="Measurements"></ul>
+        <p class="small muted" id="viewerHint" style="margin:8px 0 0"><b>Model input</b> is what RADAR reads: the scan resampled to 1 × 1 × 5 mm, HU clipped to −300…400, cropped to the body and table, and padded to at least 96 × 256 × 384 voxels. RADAR reads it in overlapping windows of that size (48 cm craniocaudal, 25.6 cm AP, 38.4 cm across), so nothing is cut off. <b>Organs</b> (M) overlays RADAR's own segmentation; click a finding or an organ in the results to go to it. <b>Original</b> (O) shows the full-resolution scan with the model input outlined. Keys 1–4 switch the display window; scroll or use the arrow keys to change slice. Hover to read HU and the organ; R and E draw a ruler or an oval ROI (Delete removes the last one). Model-input measurements are approximate (5 mm between slices); use Original for full resolution.</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="splitter" id="splitter" role="separator" aria-orientation="vertical" aria-label="Resize image and results panels"
+       tabindex="0" title="Drag to resize · double-click to reset"></div>
+
+  <section class="col">
+    <div class="card panel">
+      <div class="hd">
+        <div class="tabs" id="tabs" role="tablist" aria-label="Results">
+          <button type="button" role="tab" data-tab="findings" aria-selected="true">Findings</button>
+          <button type="button" role="tab" data-tab="merlin" aria-selected="false">Merlin set</button>
+          <button type="button" role="tab" data-tab="organs" aria-selected="false">Organs</button>
+        </div>
+        <button class="btn sm" id="exportCase" type="button" disabled style="margin-left:auto"
+          title="Download the study's images, measurements and RADAR's results as one HTML file">Export summary</button>
+      </div>
+      <div class="bd" id="results">
+        <div class="empty" id="emptyState">
+          <h3>Load a CT to begin</h3>
+          <p>Drop a contrast-enhanced abdominal CT on the left (or anywhere on this page). RADAR segments 36 structures, builds one feature per organ, and scores 146 findings across 18 organs, plus the 20 findings of Stanford's Merlin test set.</p>
+        </div>
+        <div class="status-line" id="analysisStatus" hidden><span class="spinner"></span><span id="analysisText"></span><span id="analysisClock"></span></div>
+        <div class="error-box" id="analysisError" hidden></div>
+        <div class="warnbox" id="contrastWarn" hidden></div>
+
+        <div class="tabpanel" id="tab-findings" hidden>
+          <p class="note">For each organ RADAR pools its image tokens into one feature and compares it with DAMO's precomputed text embeddings for each finding being absent or present; the score is the softmax of the two. Over these 146 findings DAMO reports a mean AUC of 0.913 on about 40,000 real-world exams. The scores are not calibrated and DAMO gives no per-finding cut-off; this page flags 50% or more (present scored above absent). Click a finding to show its organ in the viewer.</p>
+          <div class="toolbar">
+            <div class="seg" id="findSort" role="group" aria-label="Order">
+              <button type="button" data-sort="score" aria-pressed="true">By score</button>
+              <button type="button" data-sort="organ" aria-pressed="false">By organ</button>
+            </div>
+            <label class="toggle"><input type="checkbox" id="flaggedOnly"> Flagged only</label>
+            <input class="search" id="findSearch" type="search" placeholder="Filter by finding or organ" autocomplete="off" spellcheck="false">
+            <span class="small muted" id="findCount"></span>
+          </div>
+          <table class="res" id="findTable"></table>
+        </div>
+
+        <div class="tabpanel" id="tab-merlin" hidden>
+          <p class="note">The same organ features scored against DAMO's text embeddings for the 20 findings of the Merlin test set, as in DAMO's external validation (<code>inference_merlin_testset.py</code>). The AUC column is DAMO's own result on that test set (mean 0.883). “Surgically absent gallbladder” comes from the segmentation, as in DAMO's script: fewer than 1,000 gallbladder voxels (about 5 mL) counts as absent. The Merlin reader can score the same scan for comparison.</p>
+          <table class="res" id="merlinTable"></table>
+        </div>
+
+        <div class="tabpanel" id="tab-organs" hidden>
+          <p class="note">RADAR's own segmentation of 36 structures, stitched from its windows on the 1 × 1 × 5 mm grid. <b>Window</b>: the organ's feature came from the first window that held it whole. <b>Organ crop</b>: no window held it whole, so RADAR read a crop centred on it, as in DAMO's code. <b>Not found</b>: the segmentation missed it, so its findings are not scored. <b>Cut off</b>: the organ reaches the edge of the scan. Volumes are voxel counts on the model grid and are only approximate.</p>
+          <div class="toolbar">
+            <label class="toggle"><input type="checkbox" id="organsAllRows"> Show all 36 structures</label>
+          </div>
+          <table class="res" id="organTable"></table>
+        </div>
+
+        <div class="linkrow" id="downloads" hidden>
+          <a id="dlCsv" href="#" download>Scores .csv (DAMO's layout)</a>
+          <a id="dlSeg" href="#" download>Segmentation .nii.gz</a>
+        </div>
+      </div>
+      <div class="ft"><span class="disclaimer">Model output can be wrong. Research use only; not for clinical diagnosis or treatment decisions. Review by a qualified professional is required.</span></div>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const ORIENT = { axial: ["A", "P", "R", "L"], coronal: ["S", "I", "R", "L"], sagittal: ["S", "I", "A", "P"] };
+  const FLAG = 0.5;
+
+  const state = {
+    status: null, meta: null, caseData: null, plane: "axial",
+    crop: null, seg: null, segOn: false, segFocus: null, dataBox: null,
+    source: "crop", views: { crop: null, original: null },
+    wl: 40, ww: 400, cropToken: 0,
+    tool: null, measures: [], drawing: null, hoverPt: null,
+    tab: "findings", analysis: null, analysisToken: 0, analyzing: false, analysisError: "",
+    findSort: "score", selected: null,
+  };
+
+  // ---------------------------------------------------------------- labels and colours
+  let ORGANS = [], ORGAN_BY_KEY = {}, RADCT = [], MERLIN = [];
+  const COLORS = [[0, 0, 0]];
+  function hsl(h, s, l) {
+    const a = s * Math.min(l, 1 - l), f = (n) => { const k = (n + h / 30) % 12; return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); };
+    return [Math.round(f(0) * 255), Math.round(f(8) * 255), Math.round(f(4) * 255)];
+  }
+  for (let i = 1; i <= 36; i++) COLORS.push(hsl((i * 137.508) % 360, 0.75, 0.55));
+  const colorCss = (id) => `rgb(${COLORS[id].join(",")})`;
+
+  async function loadMeta() {
+    const m = await (await fetch("/api/meta")).json();
+    state.meta = m;
+    ORGANS = m.labels.organs.map((o, i) => ({ ...o, id: i + 1 }));
+    ORGAN_BY_KEY = Object.fromEntries(ORGANS.map((o) => [o.key, o]));
+    RADCT = m.labels.radct; MERLIN = m.labels.merlin;
+    $("loadDemo").hidden = !m.has_demo;
+  }
+
+  // ---------------------------------------------------------------- status
+  async function pollStatus() {
+    try {
+      const s = await (await fetch("/api/status")).json();
+      state.status = s;
+      const dot = $("statusDot");
+      dot.className = "dot " + (s.state === "ready" ? (s.mock ? "mock" : "ready") : s.state);
+      $("statusText").textContent = s.state === "ready" ? (s.mock ? "Mock mode · " + s.device : "Ready · " + s.device) : s.detail;
+      dot.parentElement.title = s.detail;
+      if (state.analyzing && s.activity) $("analysisText").textContent = s.activity;
+      maybeAnalyze();
+      updateControls();
+      setTimeout(pollStatus, s.state === "loading" || state.analyzing ? 1500 : 15000);
+    } catch {
+      $("statusDot").className = "dot error";
+      $("statusText").textContent = "Server unreachable";
+      setTimeout(pollStatus, 4000);
+    }
+  }
+
+  // ---------------------------------------------------------------- collecting files
+  const skip = (path) => path.split("/").some((p) => p.startsWith(".") || p === "__MACOSX");
+
+  async function walk(entry, prefix, out) {
+    if (entry.isFile) {
+      const file = await new Promise((res, rej) => entry.file(res, rej));
+      out.push({ file, path: prefix + entry.name });
+    } else if (entry.isDirectory) {
+      const reader = entry.createReader();
+      for (;;) {
+        const batch = await new Promise((res, rej) => reader.readEntries(res, rej));
+        if (!batch.length) break;
+        for (const child of batch) await walk(child, prefix + entry.name + "/", out);
+      }
+    }
+  }
+
+  async function filesFromDrop(dt) {
+    // Entries must be taken synchronously, before the first await.
+    const entries = [...dt.items].filter((i) => i.kind === "file").map((i) => i.webkitGetAsEntry && i.webkitGetAsEntry());
+    if (entries.length && entries.every(Boolean)) {
+      const out = [];
+      for (const e of entries) await walk(e, "", out);
+      return out;
+    }
+    return [...dt.files].map((f) => ({ file: f, path: f.name }));
+  }
+
+  // ---------------------------------------------------------------- upload
+  function jpegOptions() {
+    return {
+      window_center: Number($("jpegWl").value), window_width: Number($("jpegWw").value),
+      fov_mm: Number($("jpegFov").value), slice_spacing_mm: Number($("jpegDz").value),
+      first_is_superior: $("jpegOrder").value === "1",
+    };
+  }
+
+  function errorText(xhrOrBody) {
+    try { const d = JSON.parse(xhrOrBody).detail; return typeof d === "string" ? d : JSON.stringify(d); }
+    catch { return xhrOrBody || "Request failed"; }
+  }
+
+  function showLoadError(msg) { $("loadError").textContent = msg; $("loadError").hidden = !msg; }
+
+  function setUpload(text, fraction) {
+    $("uploadState").hidden = text == null;
+    if (text == null) return;
+    $("uploadText").textContent = text;
+    const bar = $("uploadBar");
+    bar.classList.toggle("indeterminate", fraction == null);
+    bar.firstElementChild.style.width = fraction == null ? "" : Math.round(fraction * 100) + "%";
+  }
+
+  async function loadFiles(items) {
+    items = items.filter((i) => !skip(i.path));
+    if (!items.length) { showLoadError("No files found in what was dropped."); return; }
+    showLoadError("");
+    const total = items.reduce((n, i) => n + i.file.size, 0);
+    const fd = new FormData();
+    fd.append("options", JSON.stringify({ jpeg: jpegOptions() }));
+    for (const { file, path } of items) fd.append("files", file, path);
+    setUpload(`Uploading ${items.length} file${items.length > 1 ? "s" : ""} (${(total / 1e6).toFixed(1)} MB)…`, 0);
+    try {
+      const data = await new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open("POST", "/api/cases");
+        xhr.upload.onprogress = (e) => e.lengthComputable && setUpload($("uploadText").textContent, e.loaded / e.total);
+        xhr.upload.onload = () => setUpload("Converting to a CT volume…", null);
+        xhr.onload = () => (xhr.status < 300 ? resolve(JSON.parse(xhr.responseText)) : reject(new Error(errorText(xhr.responseText))));
+        xhr.onerror = () => reject(new Error("Upload failed; is the server still running?"));
+        xhr.send(fd);
+      });
+      if (state.caseData) fetch(`/api/cases/${state.caseData.id}`, { method: "DELETE" });
+      setUpload(null);
+      setCase(data);
+    } catch (err) {
+      setUpload(null);
+      showLoadError(err.message);
+    }
+  }
+
+  async function loadDemo() {
+    showLoadError("");
+    setUpload("Loading DAMO's demo case…", null);
+    try {
+      const res = await fetch("/api/demo", { method: "POST" });
+      const text = await res.text();
+      if (!res.ok) throw new Error(errorText(text));
+      if (state.caseData) fetch(`/api/cases/${state.caseData.id}`, { method: "DELETE" });
+      setUpload(null);
+      setCase(JSON.parse(text));
+    } catch (err) {
+      setUpload(null);
+      showLoadError(err.message);
+    }
+  }
+
+  async function reconvert(body) {
+    showLoadError("");
+    setUpload("Rebuilding volume…", null);
+    try {
+      const res = await fetch(`/api/cases/${state.caseData.id}/convert`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+      });
+      const text = await res.text();
+      if (!res.ok) throw new Error(errorText(text));
+      setUpload(null);
+      setCase(JSON.parse(text));
+    } catch (err) {
+      setUpload(null);
+      showLoadError(err.message);
+    }
+  }
+
+  // ---------------------------------------------------------------- case panel
+  function setCase(data) {
+    state.caseData = data;
+    const v = data.volume;
+    $("drop").classList.add("compact");
+    $("dropTitle").textContent = "Drop another CT to replace";
+    $("caseCard").hidden = false;
+    $("viewerCard").hidden = false;
+    $("caseSource").textContent = { dicom: "DICOM", jpeg: "JPEG/PNG stack", nifti: "NIfTI" }[v.source];
+    const facts = [
+      ["Source", v.description || "—"],
+      ["Matrix", v.shape.join(" × ")],
+      ["Voxel (mm)", v.spacing.map((s) => s.toFixed(2)).join(" × ")],
+      ["Extent (mm)", v.extent_mm.map((s) => Math.round(s)).join(" × ")],
+    ];
+    $("caseFacts").innerHTML = facts.map(([k, val]) => `<dt>${k}</dt><dd>${escapeHtml(String(val))}</dd>`).join("");
+    $("caseNotes").innerHTML = v.warnings.map((w) => `<li>${escapeHtml(w)}</li>`).join("");
+
+    $("seriesBox").hidden = data.series.length < 2;
+    $("seriesSelect").innerHTML = data.series
+      .map((s) => `<option value="${escapeHtml(s.uid)}" ${s.uid === data.series_uid ? "selected" : ""}>${escapeHtml(`${s.description} — ${s.modality}, ${s.images} images, ${s.size}`)}</option>`)
+      .join("");
+
+    $("jpegBox").hidden = v.source !== "jpeg";
+    if (data.jpeg) {
+      $("jpegWl").value = data.jpeg.window_center; $("jpegWw").value = data.jpeg.window_width;
+      $("jpegFov").value = data.jpeg.fov_mm; $("jpegDz").value = data.jpeg.slice_spacing_mm;
+      $("jpegOrder").value = data.jpeg.first_is_superior ? "1" : "0";
+      syncPreset();
+    }
+    $("dlVolume").href = `/api/cases/${data.id}/download/volume`;
+    $("studyName").value = v.study || v.description || "";
+    $("exportCase").disabled = false;
+    state.views.original = null; // a new or rebuilt volume
+    state.measures = [];
+    resetResults();
+    loadCrop();
+  }
+
+  function clearCase() {
+    if (state.caseData) fetch(`/api/cases/${state.caseData.id}`, { method: "DELETE" });
+    state.caseData = null; state.crop = null;
+    state.measures = []; state.drawing = null; renderMeasures();
+    state.views = { crop: null, original: null };
+    $("exportCase").disabled = true;
+    $("caseCard").hidden = true; $("viewerCard").hidden = true;
+    $("drop").classList.remove("compact"); $("dropTitle").textContent = "Drop a CT here";
+    resetResults();
+    showLoadError("");
+  }
+
+  function syncPreset() {
+    const key = `${$("jpegWl").value},${$("jpegWw").value}`;
+    const opt = [...$("jpegPreset").options].find((o) => o.value === key);
+    $("jpegPreset").value = opt ? key : "custom";
+  }
+
+  // ---------------------------------------------------------------- viewer
+  // Two views of the scan: "crop" is the model input (downloaded whole, with RADAR's
+  // segmentation on the same grid once it has run) and "original" is the converted scan at
+  // full resolution, fetched one slice at a time. Both are shown the same way round:
+  // axial A up and R on the left, coronal and sagittal S up.
+  const centre = (shape) => ({ axial: shape[0] >> 1, coronal: shape[1] >> 1, sagittal: shape[2] >> 1 });
+  const view = (source = state.source) => state.views[source];
+
+  async function loadCrop() {
+    const token = ++state.cropToken;
+    state.measures = state.measures.filter((m) => m.source === "original"); // model-input coordinates change
+    state.drawing = null; renderMeasures();
+    $("viewerBusy").hidden = false;
+    $("viewerBusy").textContent = "Preparing RADAR's model input…";
+    try {
+      const res = await fetch(`/api/cases/${state.caseData.id}/crop`);
+      if (!res.ok) throw new Error(errorText(await res.text()));
+      const shape = res.headers.get("X-Shape").split(",").map(Number); // Z, Y, X
+      const spacing = (res.headers.get("X-Spacing") || "5,1,1").split(",").map(Number); // mm, Z, Y, X
+      state.dataBox = (res.headers.get("X-Data") || shape.join(",")).split(",").map(Number);
+      const buf = await res.arrayBuffer();
+      if (token !== state.cropToken) return;
+      state.crop = new Int16Array(buf);
+      // Open on the scan data, not the padding that follows it.
+      const index = { axial: state.dataBox[0] >> 1, coronal: shape[1] >> 1, sagittal: state.dataBox[2] >> 1 };
+      state.views.crop = { shape, spacing, index };
+      $("dlCrop").href = `/api/cases/${state.caseData.id}/download/input`;
+      if (state.source === "original") await loadOriginal(); // the outline needs the model input
+      if (token !== state.cropToken) return;
+      $("viewerBusy").hidden = true;
+      render();
+      maybeAnalyze();
+    } catch (err) {
+      if (token !== state.cropToken) return;
+      $("viewerBusy").textContent = err.message;
+    }
+    updateControls();
+  }
+
+  async function loadSegmentation() {
+    const id = state.caseData && state.caseData.id;
+    if (!id) return;
+    const res = await fetch(`/api/cases/${id}/segmentation`);
+    if (!res.ok || !state.caseData || state.caseData.id !== id) return;
+    state.seg = new Uint8Array(await res.arrayBuffer());
+    updateControls();
+    render();
+  }
+
+  async function loadOriginal() {
+    const res = await fetch(`/api/cases/${state.caseData.id}/original`);
+    if (!res.ok) throw new Error(errorText(await res.text()));
+    const meta = await res.json();
+    const prev = state.views.original;
+    state.views.original = {
+      shape: meta.shape, spacing: meta.spacing, outline: meta.outline || null,
+      index: prev ? prev.index : centre(meta.shape),
+      cache: prev ? prev.cache : new Map(), pending: prev ? prev.pending : new Map(),
+    };
+  }
+
+  async function setSource(source) {
+    if (!state.crop || source === state.source) return;
+    if (source === "original" && !state.views.original) {
+      $("viewerBusy").hidden = false;
+      $("viewerBusy").textContent = "Opening the original scan…";
+      try { await loadOriginal(); } catch (err) { $("viewerBusy").textContent = err.message; return; }
+      $("viewerBusy").hidden = true;
+    }
+    state.source = source;
+    state.drawing = null;
+    setPressed("sourceSeg", "source", source);
+    render();
+  }
+
+  function dimsFor(plane, source = state.source) {
+    const [Z, Y, X] = view(source).shape;
+    return { axial: [X, Y, Z], coronal: [X, Z, Y], sagittal: [Y, Z, X] }[plane]; // width, height, depth
+  }
+  const planeDims = () => dimsFor(state.plane);
+
+  // Millimetres per pixel across (columns) and down (rows) each plane.
+  function pixelMm(plane, source = state.source) {
+    const [sz, sy, sx] = view(source).spacing;
+    return { axial: [sx, sy], coronal: [sx, sz], sagittal: [sy, sz] }[plane];
+  }
+
+  // Index into the crop (Z, Y, X) of row r, column c on slice k of a plane, as drawn on screen
+  // (coronal and sagittal flipped so superior is up). Original slices arrive already oriented.
+  function cropIndex(plane, k, r, c) {
+    const [Z, Y, X] = state.views.crop.shape;
+    if (plane === "axial") return k * Y * X + r * X + c;
+    if (plane === "coronal") return (Z - 1 - r) * Y * X + k * X + c;
+    return (Z - 1 - r) * Y * X + c * X + k;
+  }
+
+  // (r, c) -> HU on one slice, or null while an original slice is still loading.
+  function sampler(source, plane, k) {
+    if (source === "crop") return state.crop ? (r, c) => state.crop[cropIndex(plane, k, r, c)] : null;
+    const o = state.views.original, key = `${plane}:${k}`, slice = o && o.cache.get(key);
+    if (!slice) return null;
+    o.cache.delete(key); o.cache.set(key, slice); // keep recently used slices
+    const w = dimsFor(plane, "original")[0];
+    return (r, c) => slice[r * w + c];
+  }
+
+  // (r, c) -> organ label on a model-input slice, or null when there is nothing to overlay.
+  function segSampler(source, plane, k) {
+    if (source !== "crop" || !state.seg) return null;
+    return (r, c) => state.seg[cropIndex(plane, k, r, c)];
+  }
+
+  function fetchSlice(plane, k) {
+    const o = state.views.original, key = `${plane}:${k}`;
+    if (!o || o.cache.has(key) || k < 0 || k >= dimsFor(plane, "original")[2]) return Promise.resolve();
+    if (o.pending.has(key)) return o.pending.get(key);
+    const job = (async () => {
+      try {
+        const res = await fetch(`/api/cases/${state.caseData.id}/original/${plane}/${k}`);
+        if (!res.ok) return;
+        const slice = new Int16Array(await res.arrayBuffer());
+        if (state.views.original !== o) return; // another scan was loaded meanwhile
+        o.cache.set(key, slice);
+        while (o.cache.size > 160) o.cache.delete(o.cache.keys().next().value);
+        if (state.source === "original" && state.plane === plane && o.index[plane] === k) render();
+      } finally {
+        o.pending.delete(key);
+      }
+    })();
+    o.pending.set(key, job);
+    return job;
+  }
+
+  // Paint one slice in the current window, with the organ overlay if one is given.
+  function paint(canvas, get, w, h, label) {
+    canvas.width = w; canvas.height = h;
+    const ctx = canvas.getContext("2d"), img = ctx.createImageData(w, h);
+    const lo = state.wl - state.ww / 2, scale = 255 / state.ww, px = img.data;
+    const focus = state.segFocus, alpha = focus ? 0.5 : 0.38;
+    for (let r = 0; r < h; r++) {
+      for (let c = 0; c < w; c++) {
+        let v = (get(r, c) - lo) * scale;
+        v = v < 0 ? 0 : v > 255 ? 255 : v;
+        const o = (r * w + c) * 4;
+        px[o] = px[o + 1] = px[o + 2] = v; px[o + 3] = 255;
+        if (label) {
+          const id = label(r, c);
+          if (id && (!focus || id === focus)) {
+            const col = COLORS[id];
+            px[o] = v + (col[0] - v) * alpha; px[o + 1] = v + (col[1] - v) * alpha; px[o + 2] = v + (col[2] - v) * alpha;
+          }
+        }
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+
+  // Size the image box to the slice's true proportions (thin-slice coronals are tall).
+  function fitStage(w, h) {
+    const [mx, my] = pixelMm(state.plane);
+    const aspect = (w * mx) / (h * my), stage = $("stage");
+    stage.style.width = aspect >= 1 ? "100%" : `${aspect * 100}%`;
+    stage.style.height = aspect >= 1 ? `${100 / aspect}%` : "100%";
+  }
+
+  function render() {
+    if (!state.crop || !view()) return;
+    const [w, h, depth] = planeDims();
+    const k = Math.min(view().index[state.plane], depth - 1);
+    const slider = $("slice");
+    slider.max = depth - 1; slider.value = k;
+    const [t, b, l, rr] = ORIENT[state.plane];
+    $("oriT").textContent = t; $("oriB").textContent = b; $("oriL").textContent = l; $("oriR").textContent = rr;
+    const [sz, sy, sx] = view().spacing;
+    $("viewerSub").textContent = state.source === "crop"
+      ? `model input · ${[sx, sy, sz].map((s) => +s.toFixed(2)).join(" × ")} mm`
+      : `original · ${[sx, sy, sz].map((s) => s.toFixed(2)).join(" × ")} mm`;
+    const get = sampler(state.source, state.plane, k);
+    if (!get) { fetchSlice(state.plane, k); updateInfo(); return; } // keep the last image until it arrives
+    fitStage(w, h);
+    paint($("canvas"), get, w, h, state.segOn ? segSampler(state.source, state.plane, k) : null);
+    updateInfo();
+    drawOverlay();
+    if (state.source === "original") for (const d of [1, -1, 2, -2, 3, -3]) fetchSlice(state.plane, k + d);
+  }
+
+  // Slice position, window, and the HU (and organ) under the pointer.
+  function updateInfo() {
+    if (!state.crop || !view()) return;
+    const [w, h, depth] = planeDims(), k = view().index[state.plane];
+    let text = `${state.plane} ${k + 1}/${depth} · W ${state.ww} L ${state.wl}`;
+    if (state.source === "crop" && state.dataBox && isPadding(state.plane, k)) text += " · padding";
+    const get = state.hoverPt && sampler(state.source, state.plane, k);
+    if (get) {
+      const c = Math.min(w - 1, Math.floor(state.hoverPt[0])), r = Math.min(h - 1, Math.floor(state.hoverPt[1]));
+      text += ` · ${get(r, c)} HU`;
+      const label = segSampler(state.source, state.plane, k);
+      const id = label && label(r, c);
+      if (id) text += ` · ${ORGANS[id - 1].label}`;
+    }
+    $("sliceInfo").textContent = text;
+  }
+
+  // Is this whole slice padding added after the scan data (axial past the last slice, sagittal past the last column)?
+  function isPadding(plane, k) {
+    const [dz, dy, dx] = state.dataBox, [Z, Y] = state.views.crop.shape;
+    if (plane === "axial") return k >= dz;
+    if (plane === "sagittal") return k >= dx;
+    return k < Y - dy; // coronal: y runs anterior to posterior here, and padding was added anteriorly
+  }
+
+  // ---------------------------------------------------------------- organs in the viewer
+  function organRow(key) {
+    return state.analysis && state.analysis.organs.find((o) => o.key === key);
+  }
+
+  function goToOrgan(key) {
+    const o = organRow(key);
+    if (!o || !o.centre || !state.crop) return;
+    state.segFocus = o.id; state.segOn = !!state.seg;
+    const [z, y, x] = o.centre.map(Math.round), idx = state.views.crop.index;
+    idx.axial = z; idx.coronal = y; idx.sagittal = x;
+    if (state.source !== "crop") setSource("crop");
+    updateControls(); render();
+  }
+
+  function setSegOn(on) {
+    state.segOn = on && !!state.seg;
+    if (!state.segOn) state.segFocus = null;
+    if (state.segOn && state.source !== "crop") setSource("crop");
+    updateControls(); render();
+  }
+
+  // ---------------------------------------------------------------- measurements
+  // Points are in image pixels of their slice (pixel c spans c..c+1). Each measurement keeps the
+  // source, plane and slice it was drawn on.
+
+  function measure(m) {
+    const [mx, my] = pixelMm(m.plane, m.source);
+    if (m.type === "ruler") {
+      const mm = Math.hypot((m.p1[0] - m.p0[0]) * mx, (m.p1[1] - m.p0[1]) * my);
+      return { ...m, mm, label: `${mm.toFixed(1)} mm` };
+    }
+    const [w, h] = dimsFor(m.plane, m.source);
+    const cx = (m.p0[0] + m.p1[0]) / 2, cy = (m.p0[1] + m.p1[1]) / 2;
+    const rx = Math.abs(m.p1[0] - m.p0[0]) / 2, ry = Math.abs(m.p1[1] - m.p0[1]) / 2;
+    const get = sampler(m.source, m.plane, m.index);
+    let n = 0, sum = 0, sumSq = 0, min = Infinity, max = -Infinity;
+    if (get && rx > 0 && ry > 0) {
+      // Pixels whose centres fall inside the ellipse.
+      for (let r = Math.max(0, Math.floor(cy - ry)); r <= Math.min(h - 1, Math.ceil(cy + ry)); r++) {
+        for (let c = Math.max(0, Math.floor(cx - rx)); c <= Math.min(w - 1, Math.ceil(cx + rx)); c++) {
+          const dx = (c + 0.5 - cx) / rx, dy = (r + 0.5 - cy) / ry;
+          if (dx * dx + dy * dy > 1) continue;
+          const v = get(r, c);
+          n++; sum += v; sumSq += v * v; min = Math.min(min, v); max = Math.max(max, v);
+        }
+      }
+    }
+    const mean = n ? sum / n : NaN;
+    const sd = n > 1 ? Math.sqrt(Math.max(0, (sumSq - n * mean * mean) / (n - 1))) : 0;
+    const area = Math.PI * rx * mx * ry * my; // mm²
+    return { ...m, n, mean, sd, min, max, area, label: n ? `${Math.round(mean)} ± ${Math.round(sd)} HU` : "no pixels" };
+  }
+
+  const formatArea = (mm2) => (mm2 >= 100 ? `${(mm2 / 100).toFixed(1)} cm²` : `${Math.round(mm2)} mm²`);
+  const where = (m) => `${m.source === "original" ? "original " : ""}${m.plane} ${m.index + 1}`;
+
+  function describe(m) {
+    if (m.type === "ruler") return `Ruler ${m.mm.toFixed(1)} mm`;
+    return m.n
+      ? `ROI mean ${Math.round(m.mean)} HU, SD ${Math.round(m.sd)}, min ${m.min}, max ${m.max}, ${formatArea(m.area)} (${m.n} px)`
+      : "ROI with no pixels";
+  }
+
+  // The model input's outline on an original slice, in image pixels [x0, y0, x1, y1], or null.
+  function cropOutline(plane, k) {
+    const o = state.views.original, box = o && o.outline;
+    if (!box) return null;
+    const [z0, z1, y0, y1, x0, x1] = box, Z = o.shape[0], at = k + 0.5;
+    if (plane === "axial") return at >= z0 && at <= z1 ? [x0, y0, x1, y1] : null;
+    if (plane === "coronal") return at >= y0 && at <= y1 ? [x0, Z - z1, x1, Z - z0] : null;
+    return at >= x0 && at <= x1 ? [y0, Z - z1, y1, Z - z0] : null;
+  }
+
+  // SVG for measurements (and the crop outline) on a w × h image shown at W × H screen pixels.
+  function overlayMarkup(items, w, h, W, H, outline) {
+    const sx = W / w, sy = H / h, fs = 12, pad = 3;
+    // Labels stay inside the image (monospace text is about 0.62 em per character).
+    const label = (x, y, text, anchor, cls = "") => {
+      const width = text.length * 0.62 * fs;
+      const left = anchor === "middle" ? x - width / 2 : anchor === "end" ? x - width : x;
+      x += Math.max(pad - left, Math.min(0, W - pad - (left + width)));
+      y = Math.min(H - pad, Math.max(fs + pad, y));
+      return `<text class="${cls}" x="${x}" y="${y}" font-size="${fs}" stroke-width="3" text-anchor="${anchor}">${escapeHtml(text)}</text>`;
+    };
+    let out = "";
+    if (outline) {
+      const [ax, ay, bx, by] = [outline[0] * sx, outline[1] * sy, outline[2] * sx, outline[3] * sy];
+      out += `<rect class="outline" x="${ax}" y="${ay}" width="${bx - ax}" height="${by - ay}"/>` +
+        label(Math.max(ax, 0) + 4, Math.max(ay, 0) + fs + 2, "model input", "start", "outline-label");
+    }
+    return out + items.map((m) => {
+      const cls = `m${m.preview ? " preview" : ""}`;
+      if (m.type === "ruler") {
+        const [x0, y0, x1, y1] = [m.p0[0] * sx, m.p0[1] * sy, m.p1[0] * sx, m.p1[1] * sy];
+        const anchor = x1 > W * 0.65 ? "end" : "start";
+        return `<line class="${cls}" x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke-width="1.5"/>` +
+          `<circle class="end" cx="${x0}" cy="${y0}" r="2.5"/><circle class="end" cx="${x1}" cy="${y1}" r="2.5"/>` +
+          label(x1 + (anchor === "end" ? -6 : 6), y1 - 6, m.label, anchor);
+      }
+      const cx = ((m.p0[0] + m.p1[0]) / 2) * sx, cy = ((m.p0[1] + m.p1[1]) / 2) * sy;
+      const rx = (Math.abs(m.p1[0] - m.p0[0]) / 2) * sx, ry = (Math.abs(m.p1[1] - m.p0[1]) / 2) * sy;
+      const below = cy + ry + 14 < H;
+      return `<ellipse class="${cls}" cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" stroke-width="1.5"/>` +
+        label(cx, below ? cy + ry + 13 : cy - ry - 5, m.label, "middle");
+    }).join("");
+  }
+
+  function drawOverlay() {
+    const svg = $("overlay");
+    if (!state.crop || !view()) { svg.innerHTML = ""; return; }
+    const [w, h] = planeDims(), k = view().index[state.plane];
+    const { width: W, height: H } = $("canvas").getBoundingClientRect();
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    const here = (m) => m.source === state.source && m.plane === state.plane && m.index === k;
+    const items = state.measures.filter(here);
+    if (state.drawing && here(state.drawing)) items.push({ ...measure(state.drawing), preview: true });
+    svg.innerHTML = overlayMarkup(items, w, h, W, H, state.source === "original" ? cropOutline(state.plane, k) : null);
+  }
+
+  function renderMeasures() {
+    $("clearMeasures").hidden = !state.measures.length;
+    $("measureList").innerHTML = state.measures.map((m, i) =>
+      `<li><span class="go" data-i="${i}" title="Go to this slice">${escapeHtml(describe(m))} · ${where(m)}</span>` +
+      `<button class="x" type="button" data-i="${i}" title="Delete" aria-label="Delete measurement">×</button></li>`
+    ).join("");
+  }
+
+  function setTool(tool) {
+    state.tool = state.tool === tool ? null : tool;
+    setPressed("toolSeg", "tool", state.tool || "");
+    document.querySelector(".viewer").classList.toggle("measuring", !!state.tool);
+  }
+
+  function canvasPoint(e) {
+    const rect = $("canvas").getBoundingClientRect(), [w, h] = planeDims();
+    const x = ((e.clientX - rect.left) / rect.width) * w, y = ((e.clientY - rect.top) / rect.height) * h;
+    return [Math.min(w, Math.max(0, x)), Math.min(h, Math.max(0, y))];
+  }
+
+  function step(delta) {
+    if (!state.crop || !view()) return;
+    const depth = planeDims()[2], index = view().index;
+    index[state.plane] = Math.max(0, Math.min(depth - 1, index[state.plane] + delta));
+    render();
+  }
+
+  // ---------------------------------------------------------------- case summary export
+  // One self-contained HTML file: scan details, key images with measurements, the measurement
+  // table and RADAR's results. It opens in any browser and prints to PDF.
+
+  async function snapshot({ source, plane, index }) {
+    if (!view(source)) return null;
+    if (source === "original") await fetchSlice(plane, index);
+    const get = sampler(source, plane, index);
+    if (!get) return null;
+    const [w, h, depth] = dimsFor(plane, source), [mx, my] = pixelMm(plane, source);
+    const canvas = document.createElement("canvas");
+    paint(canvas, get, w, h, state.segOn ? segSampler(source, plane, index) : null);
+    const aspect = (w * mx) / (h * my);
+    let W = 520, H = Math.round(W / aspect);
+    if (H > 640) { H = 640; W = Math.round(H * aspect); }
+    const items = state.measures.filter((m) => m.source === source && m.plane === plane && m.index === index);
+    const [t, b, l, r] = ORIENT[plane];
+    const ori = (x, y, s, a) => `<text class="ori" x="${x}" y="${y}" text-anchor="${a}">${s}</text>`;
+    const svg = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg">` +
+      `<image href="${canvas.toDataURL("image/png")}" width="${W}" height="${H}" preserveAspectRatio="none"/>` +
+      overlayMarkup(items, w, h, W, H, source === "original" ? cropOutline(plane, index) : null) +
+      ori(W / 2, 14, t, "middle") + ori(W / 2, H - 5, b, "middle") + ori(6, H / 2, l, "start") + ori(W - 6, H / 2, r, "end") +
+      "</svg>";
+    const overlay = source === "crop" && state.segOn && state.seg
+      ? ` · organs: ${state.segFocus ? ORGANS[state.segFocus - 1].label : "all"}` : "";
+    const name = source === "original" ? "Original scan" : "Model input (1 × 1 × 5 mm)";
+    return { svg, caption: `${name} · ${plane} ${index + 1}/${depth} · W ${state.ww} L ${state.wl}${overlay}` };
+  }
+
+  function resultsHtml() {
+    const a = state.analysis, rows = [];
+    if (!a) return "<h2>RADAR results</h2><p>The scan was not scored.</p>";
+    if (a.mock) rows.push(`<p class="warn">Mock mode: these organ masks and scores were made up for testing, not produced by RADAR.</p>`);
+    if (a.unenhanced) rows.push(`<p class="warn">${escapeHtml(contrastText(a))}</p>`);
+    const find = findingRows("radct").sort((x, y) => (y.prob ?? -1) - (x.prob ?? -1));
+    const flagged = find.filter((f) => f.prob != null && f.prob >= FLAG);
+    const top = flagged.length >= 10 ? flagged : find.filter((f) => f.prob != null).slice(0, Math.max(10, flagged.length));
+    rows.push(`<h2>Findings (${flagged.length} of ${find.length} at 50% or more)</h2>` +
+      `<p class="small">Softmax of each organ's feature against DAMO's text embeddings for the finding being absent or present. Not calibrated; 50% is not a validated cut-off. ${flagged.length >= 10 ? "All flagged findings" : "The ten highest scores"} are listed.</p>` +
+      `<table class="m"><tr><th>Finding</th><th>Organ</th><th>Score</th></tr>${top.map((f) =>
+        `<tr><td>${f.prob >= FLAG ? "<b>" : ""}${escapeHtml(f.label)}${f.prob >= FLAG ? "</b>" : ""}</td><td>${escapeHtml(f.organLabel)}</td><td class="num">${pct(f.prob)}</td></tr>`).join("")}</table>`);
+    const merlin = findingRows("merlin");
+    rows.push(`<h2>Merlin test-set findings</h2><table class="m"><tr><th>Finding</th><th>Score</th><th>DAMO's AUC on the Merlin test set</th></tr>${merlin.map((f) =>
+      `<tr><td>${escapeHtml(f.label)}</td><td class="num">${f.absent != null ? (f.absent ? "<b>Absent</b>" : "Present") + ` (${f.seg_voxels} voxels)` : pct(f.prob)}</td><td class="num">${f.damo_auc.toFixed(3)}</td></tr>`).join("")}</table>`);
+    const organs = a.organs.filter((o) => o.voxels > 0);
+    rows.push(`<h2>Segmented organs</h2><table class="m"><tr><th>Organ</th><th>Volume</th><th>Read from</th></tr>${organs.map((o) =>
+      `<tr><td>${escapeHtml(o.label)}</td><td class="num">${o.volume_ml.toFixed(0)} mL</td><td>${escapeHtml(howText(o))}</td></tr>`).join("")}</table>`);
+    rows.push(`<p class="small">RADAR ran on ${escapeHtml(a.device)} in ${a.seconds} s (${a.windows} window${a.windows === 1 ? "" : "s"}).</p>`);
+    return rows.join("");
+  }
+
+  const SUMMARY_CSS = `
+    body { font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #15181c; max-width: 920px; margin: 32px auto; padding: 0 20px; }
+    h1 { margin: 0 0 4px; font-size: 24px; } h2 { font-size: 17px; margin: 28px 0 8px; border-bottom: 1px solid #dce0e5; padding-bottom: 4px; }
+    .sub, .small, .meta, .muted, figcaption, footer, .facts th { color: #5b6570; }
+    .sub { margin: 0; } .small { font-size: 13px; } .meta { font-size: 12px; }
+    .warn { background: #fff6e5; border: 1px solid #f3d7a1; color: #7a4a00; padding: 8px 12px; border-radius: 8px; }
+    table { border-collapse: collapse; } th, td { text-align: left; padding: 3px 14px 3px 0; vertical-align: top; } .facts th { font-weight: 500; }
+    table.m td, table.m th { border-bottom: 1px solid #eef0f3; padding: 5px 14px 5px 0; }
+    .notes li { color: #7a4a00; }
+    figure { display: inline-block; margin: 0 16px 16px 0; vertical-align: top; } figcaption { font: 12px ui-monospace, Menlo, monospace; margin-top: 4px; }
+    svg { background: #000; border-radius: 6px; max-width: 100%; height: auto; }
+    svg .m { fill: none; stroke: #ffd84a; } svg .end { fill: #ffd84a; }
+    svg text { fill: #ffd84a; stroke: #000; paint-order: stroke; stroke-linejoin: round; font-family: ui-monospace, Menlo, monospace; }
+    svg .outline { fill: none; stroke: #2cc5b3; stroke-dasharray: 6 4; stroke-width: 1.5; } svg text.outline-label { fill: #2cc5b3; }
+    svg text.ori { fill: #f5d76e; font-size: 12px; font-weight: 600; stroke-width: 3; }
+    footer { margin-top: 36px; font-size: 12px; border-top: 1px solid #dce0e5; padding-top: 8px; }
+    td.num { font-family: ui-monospace, Menlo, monospace; white-space: nowrap; }
+    @media print { figure, table, p { break-inside: avoid; } }`;
+
+  function summaryHtml(study, facts, warnings, shots, results, exported) {
+    const rows = facts.map(([k, v]) => `<tr><th>${escapeHtml(k)}</th><td>${escapeHtml(String(v))}</td></tr>`).join("");
+    const notes = warnings.length ? `<ul class="notes">${warnings.map((w) => `<li>${escapeHtml(w)}</li>`).join("")}</ul>` : "";
+    const figures = shots.map((s) => `<figure>${s.svg}<figcaption>${escapeHtml(s.caption)}</figcaption></figure>`).join("");
+    const table = state.measures.length
+      ? `<table class="m"><tr><th>Measurement</th><th>Image</th></tr>${state.measures.map((m) =>
+          `<tr><td>${escapeHtml(describe(m))}</td><td>${escapeHtml(where(m))}</td></tr>`).join("")}</table>`
+      : "<p>No measurements.</p>";
+    return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${escapeHtml(study)} · case summary</title><style>${SUMMARY_CSS}</style></head>
+<body>
+<h1>${escapeHtml(study)}</h1>
+<p class="sub">RADAR Reader · case summary · exported ${escapeHtml(exported)}</p>
+<p class="warn"><b>Research use only.</b> The results are AI-generated and the measurements are approximate. Not for diagnosis or treatment decisions; review by a qualified professional is required.</p>
+<h2>Scan</h2><table class="facts">${rows}</table>${notes}
+<h2>Images</h2>${figures || "<p>No images.</p>"}
+<h2>Measurements</h2>${table}
+<p class="small">Measurements on the model input are made at 1 × 1 × 5 mm and are approximate; those on the original scan use its own voxel size.</p>
+${results}
+<footer>Model: RADAR, DAMO Academy (github.com/alibaba-damo-academy/damo-radar; Zhang et al., Science 2026), original weights, CC BY-NC-SA 4.0. This summary includes no patient name, ID or scan dates from the DICOM headers. Check the study name and the images (burned-in text) before sharing.</footer>
+</body></html>`;
+  }
+
+  async function exportSummary() {
+    if (!state.caseData || !state.crop) return;
+    const button = $("exportCase");
+    button.disabled = true; button.textContent = "Exporting…";
+    try {
+      const v = state.caseData.volume;
+      const study = ($("studyName").value || v.study || "CT study").trim();
+      // The current view, plus every other slice that has a measurement on it.
+      const views = [{ source: state.source, plane: state.plane, index: view().index[state.plane] }];
+      for (const m of state.measures) {
+        if (!views.some((x) => x.source === m.source && x.plane === m.plane && x.index === m.index)) {
+          views.push({ source: m.source, plane: m.plane, index: m.index });
+        }
+      }
+      const shots = [];
+      for (const vw of views.slice(0, 8)) {
+        const shot = await snapshot(vw);
+        if (shot) shots.push(shot);
+      }
+      const now = new Date(), exported = now.toLocaleString();
+      const facts = [
+        ["Study", study],
+        ["Source", `${$("caseSource").textContent}${v.description ? ` · ${v.description}` : ""}`],
+        ["Matrix", v.shape.join(" × ")],
+        ["Voxel size", `${v.spacing.map((s) => s.toFixed(2)).join(" × ")} mm`],
+        ["Model input", `${state.views.crop.shape.slice().reverse().join(" × ")} at 1 × 1 × 5 mm, HU −300…400`],
+      ];
+      const html = summaryHtml(study, facts, v.warnings, shots, resultsHtml(), exported);
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+      const base = study.replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "_") || "CT_study";
+      a.download = `${base}_RADAR_summary_${now.toISOString().slice(0, 10)}.html`;
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    } finally {
+      button.disabled = !state.caseData;
+      button.textContent = "Export summary";
+    }
+  }
+
+  function setPressed(seg, attr, value) {
+    for (const b of $(seg).querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset[attr] === value));
+  }
+
+  // ---------------------------------------------------------------- results
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  }
+  // HTML-ready: the "<" and ">" are escaped.
+  const pct = (p) => (p == null ? "—" : p >= 0.995 ? "&gt;99%" : p < 0.001 ? "&lt;0.1%" : p < 0.1 ? `${(p * 100).toFixed(1)}%` : `${Math.round(p * 100)}%`);
+  const probBar = (p) => `<div class="bar"><i style="left:0;width:${(Math.max(0, Math.min(1, p || 0)) * 100).toFixed(1)}%"></i></div>`;
+  const HOW = { window: "Window", "organ crop": "Organ crop", "not found": "Not found", "not scored": "Not scored", "not read": "Not read" };
+  const howText = (o) => `${HOW[o.how] || o.how}${o.edge ? " · cut off" : ""}`;
+  const contrastText = (a) => `The segmented aorta averages ${Math.round(a.aorta_hu)} HU, which looks like an unenhanced (or very delayed) scan. RADAR was trained on contrast-enhanced abdominal CT, so treat these scores with extra caution.`;
+
+  // Findings joined with their labels and organ status.
+  function findingRows(group) {
+    const a = state.analysis, labels = group === "radct" ? RADCT : MERLIN;
+    if (!a) return [];
+    return a[group].map((r, i) => {
+      const lab = labels[i], organ = ORGAN_BY_KEY[lab.organ], o = organRow(lab.organ);
+      return { ...lab, ...r, organLabel: organ ? organ.label : lab.organ, organId: organ ? organ.id : 0, organ: o };
+    });
+  }
+
+  const placeholder = (cols) => `<tr><td colspan="${cols}" class="muted small">${
+    state.analyzing ? "Running RADAR…" : state.analysisError ? "No results." : state.status && state.status.state === "ready" ? "Waiting for the scan…" : "Waiting for the model to load…"}</td></tr>`;
+
+  function renderPanels() {
+    const has = !!state.caseData;
+    $("emptyState").hidden = has;
+    for (const b of $("tabs").querySelectorAll("button")) b.setAttribute("aria-selected", String(b.dataset.tab === state.tab));
+    for (const el of document.querySelectorAll(".tabpanel")) el.hidden = !has || el.id !== `tab-${state.tab}`;
+    $("analysisError").hidden = !state.analysisError;
+    $("analysisError").textContent = state.analysisError;
+    const a = state.analysis;
+    $("contrastWarn").hidden = !(has && a && a.unenhanced);
+    if (a && a.unenhanced) $("contrastWarn").textContent = contrastText(a);
+    $("downloads").hidden = !(has && a);
+    if (a && state.caseData) {
+      $("dlCsv").href = `/api/cases/${state.caseData.id}/download/csv`;
+      $("dlSeg").href = `/api/cases/${state.caseData.id}/download/segmentation`;
+    }
+  }
+
+  function renderResults() { renderPanels(); renderFindings(); renderMerlin(); renderOrgans(); }
+
+  const statusChip = (o) => !o ? "" : o.how === "window" && !o.edge ? "" :
+    `<span class="chip${o.how === "not found" || o.edge ? " warn" : ""}" title="How RADAR read this organ">${escapeHtml(howText(o))}</span>`;
+
+  function renderFindings() {
+    const t = $("findTable");
+    if (!state.analysis) { t.innerHTML = placeholder(4); $("findCount").textContent = ""; return; }
+    let rows = findingRows("radct");
+    const flagged = rows.filter((f) => f.prob != null && f.prob >= FLAG).length;
+    $("findCount").textContent = `${flagged} of ${rows.length} at 50% or more`;
+    const q = $("findSearch").value.trim().toLowerCase();
+    if (q) rows = rows.filter((f) => f.label.toLowerCase().includes(q) || f.organLabel.toLowerCase().includes(q));
+    if ($("flaggedOnly").checked) rows = rows.filter((f) => f.prob != null && f.prob >= FLAG);
+    if (state.findSort === "score") rows.sort((x, y) => (y.prob ?? -1) - (x.prob ?? -1));
+    let html = `<tr><th>Finding</th><th style="width:30%"></th><th class="num">Score</th><th></th></tr>`;
+    let group = null;
+    for (const f of rows) {
+      if (state.findSort === "organ" && f.organLabel !== group) {
+        group = f.organLabel;
+        html += `<tr><td colspan="4" class="grouphd"><span class="swatch" style="background:${colorCss(f.organId)}"></span>${escapeHtml(group)} ${statusChip(f.organ)}</td></tr>`;
+      }
+      const tag = state.findSort === "score" ? ` <span class="grp">· ${escapeHtml(f.organLabel)}</span>` : "";
+      const cls = ["click", f.prob != null && f.prob >= FLAG ? "flag" : "", state.selected === f.organ?.key ? "sel" : ""].join(" ");
+      html += `<tr class="${cls}" data-organ="${escapeHtml(f.organ ? f.organ.key : "")}" title="Show the ${escapeHtml(f.organLabel.toLowerCase())} in the viewer">` +
+        `<td><span class="swatch" style="background:${colorCss(f.organId)}"></span>${escapeHtml(f.label)}${tag}</td>` +
+        `<td>${f.prob == null ? "" : probBar(f.prob)}</td><td class="num">${pct(f.prob)}</td>` +
+        `<td>${state.findSort === "score" ? statusChip(f.organ) : ""}</td></tr>`;
+    }
+    if (!rows.length) html += `<tr><td colspan="4" class="muted small">No findings match.</td></tr>`;
+    t.innerHTML = html;
+  }
+
+  function renderMerlin() {
+    const t = $("merlinTable");
+    if (!state.analysis) { t.innerHTML = placeholder(5); return; }
+    const rows = findingRows("merlin");
+    t.innerHTML = `<tr><th>Finding</th><th style="width:28%"></th><th class="num">Score</th><th class="num" title="DAMO's AUC for this finding on the Merlin test set (docs/INFERENCE.md)">AUC</th><th></th></tr>` +
+      rows.map((f) => {
+        const value = f.absent != null
+          ? `<td colspan="2" class="num">${f.absent ? "<b>Absent</b>" : "Present"} <span class="grp">· ${f.seg_voxels.toLocaleString()} voxels</span></td>`
+          : `<td>${f.prob == null ? "" : probBar(f.prob)}</td><td class="num">${pct(f.prob)}</td>`;
+        const flag = f.absent != null ? f.absent : f.prob != null && f.prob >= FLAG;
+        return `<tr class="click${flag ? " flag" : ""}" data-organ="${escapeHtml(f.organ ? f.organ.key : "")}" title="Show the ${escapeHtml(f.organLabel.toLowerCase())} in the viewer">` +
+          `<td><span class="swatch" style="background:${colorCss(f.organId)}"></span>${escapeHtml(f.label)} <span class="grp">· ${escapeHtml(f.organLabel)}</span></td>` +
+          `${value}<td class="num">${f.damo_auc.toFixed(3)}</td><td>${statusChip(f.organ)}</td></tr>`;
+      }).join("");
+  }
+
+  function renderOrgans() {
+    const t = $("organTable"), a = state.analysis;
+    if (!a) { t.innerHTML = placeholder(5); return; }
+    const all = $("organsAllRows").checked;
+    const flaggedBy = {};
+    for (const f of findingRows("radct")) if (f.prob != null && f.prob >= FLAG) flaggedBy[f.organ?.key] = (flaggedBy[f.organ?.key] || 0) + 1;
+    const rows = a.organs.filter((o) => all || o.voxels > 0 || o.how === "not found");
+    t.innerHTML = `<tr><th>Structure</th><th class="num">Volume</th><th>Read from</th><th class="num">Flagged</th></tr>` +
+      rows.map((o) => `<tr class="${o.voxels ? "click" : ""}${state.selected === o.key ? " sel" : ""}" data-organ="${escapeHtml(o.key)}">` +
+        `<td><span class="swatch" style="background:${colorCss(o.id)}"></span>${escapeHtml(o.label)}</td>` +
+        `<td class="num">${o.voxels ? `${o.volume_ml.toFixed(0)} mL` : "—"}</td>` +
+        `<td>${o.how === "window" && !o.edge ? `<span class="grp">Window</span>` : statusChip(o)}</td>` +
+        `<td class="num">${flaggedBy[o.key] || ""}</td></tr>`).join("");
+  }
+
+  let analysisTimer = null;
+  function showAnalysisStatus(text) {
+    $("analysisStatus").hidden = text == null;
+    clearInterval(analysisTimer);
+    if (text == null) return;
+    $("analysisText").textContent = text;
+    const started = performance.now();
+    const tick = () => {
+      const s = Math.round((performance.now() - started) / 1000);
+      $("analysisClock").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+    };
+    tick(); analysisTimer = setInterval(tick, 500);
+  }
+
+  function maybeAnalyze() {
+    if (state.status && state.status.state === "ready" && state.caseData && state.crop &&
+        !state.analysis && !state.analyzing && !state.analysisError) runAnalysis();
+  }
+
+  async function runAnalysis() {
+    if (!state.caseData) return;
+    const token = ++state.analysisToken, id = state.caseData.id;
+    state.analyzing = true; state.analysisError = "";
+    showAnalysisStatus("Running RADAR…");
+    renderResults(); updateControls();
+    setTimeout(pollStatus, 1200);
+    try {
+      const res = await fetch(`/api/cases/${id}/analyze`, { method: "POST" });
+      const text = await res.text();
+      if (!res.ok) throw new Error(errorText(text));
+      if (token !== state.analysisToken) return;
+      state.analysis = JSON.parse(text);
+      loadSegmentation();
+    } catch (err) {
+      if (token !== state.analysisToken) return;
+      state.analysisError = `RADAR failed: ${err.message}`;
+    }
+    state.analyzing = false;
+    showAnalysisStatus(null);
+    renderResults(); updateControls();
+  }
+
+  function resetResults() {
+    state.analysisToken++;
+    state.analysis = null; state.analyzing = false; state.analysisError = "";
+    state.seg = null; state.segOn = false; state.segFocus = null; state.selected = null;
+    showAnalysisStatus(null);
+    renderResults(); updateControls();
+  }
+
+  function updateControls() {
+    $("segBtn").disabled = !state.seg;
+    $("segBtn").setAttribute("aria-pressed", String(state.segOn));
+    const focus = state.segOn && state.segFocus;
+    $("focusChip").hidden = !focus;
+    if (focus) $("focusName").textContent = ORGANS[state.segFocus - 1].label;
+    $("segBtn").title = state.seg ? "Overlay RADAR's organ segmentation on the model input (M)" : "Available once RADAR has run";
+  }
+
+  // ---------------------------------------------------------------- wiring
+  $("pickFiles").onclick = (e) => { e.stopPropagation(); $("fileInput").click(); };
+  $("pickFolder").onclick = (e) => { e.stopPropagation(); $("folderInput").click(); };
+  $("loadDemo").onclick = (e) => { e.stopPropagation(); loadDemo(); };
+  $("drop").onclick = () => $("fileInput").click();
+  $("drop").onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("fileInput").click(); } };
+  $("fileInput").onchange = (e) => { loadFiles([...e.target.files].map((f) => ({ file: f, path: f.name }))); e.target.value = ""; };
+  $("folderInput").onchange = (e) => { loadFiles([...e.target.files].map((f) => ({ file: f, path: f.webkitRelativePath || f.name }))); e.target.value = ""; };
+
+  let dragDepth = 0;
+  window.addEventListener("dragenter", (e) => { if ([...e.dataTransfer.types].includes("Files")) { dragDepth++; document.body.classList.add("dragging"); } });
+  window.addEventListener("dragleave", () => { dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) document.body.classList.remove("dragging"); });
+  window.addEventListener("dragover", (e) => e.preventDefault());
+  window.addEventListener("drop", async (e) => {
+    e.preventDefault(); dragDepth = 0; document.body.classList.remove("dragging");
+    if (!e.dataTransfer || !e.dataTransfer.items.length) return;
+    loadFiles(await filesFromDrop(e.dataTransfer));
+  });
+
+  $("clearCase").onclick = clearCase;
+  $("seriesSelect").onchange = (e) => reconvert({ series_uid: e.target.value });
+  $("jpegPreset").onchange = (e) => {
+    if (e.target.value === "custom") return;
+    const [wl, ww] = e.target.value.split(",");
+    $("jpegWl").value = wl; $("jpegWw").value = ww;
+  };
+  $("jpegWl").oninput = $("jpegWw").oninput = syncPreset;
+  $("jpegApply").onclick = () => reconvert({ jpeg: jpegOptions() });
+
+  $("planeSeg").onclick = (e) => {
+    const p = e.target.dataset && e.target.dataset.plane;
+    if (!p) return;
+    state.plane = p; setPressed("planeSeg", "plane", p); render();
+  };
+  function setWindow(w) {
+    [state.wl, state.ww] = w.split(",").map(Number);
+    setPressed("windowSeg", "w", w);
+    render();
+  }
+  $("windowSeg").onclick = (e) => {
+    const b = e.target.closest("button");
+    if (b) setWindow(b.dataset.w);
+  };
+  $("segBtn").onclick = () => setSegOn(!state.segOn);
+  $("focusClear").onclick = () => { state.segFocus = null; state.selected = null; updateControls(); render(); renderResults(); };
+  // Viewer keys, except while typing in a text field: 1-4 windows, F expand, R ruler, E oval ROI,
+  // M organ overlay, O original, Delete/Backspace removes the last measurement, Esc cancels a
+  // drawing, then leaves the expanded view.
+  document.addEventListener("keydown", (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
+    if (e.key === "Escape" && state.drawing) { state.drawing = null; drawOverlay(); return; }
+    if (e.key === "Escape" && document.body.classList.contains("viewer-expanded")) { setExpanded(false); return; }
+    if (e.key === "Escape" && state.tool) { setTool(state.tool); return; }
+    if (e.target.closest("textarea, select, [contenteditable], input:not([type=range]):not([type=checkbox])")) return;
+    if ((e.key === "f" || e.key === "F") && state.crop) { e.preventDefault(); setExpanded(!document.body.classList.contains("viewer-expanded")); return; }
+    const key = e.key.toLowerCase();
+    if ((key === "r" || key === "e") && state.crop) { e.preventDefault(); setTool(key === "r" ? "ruler" : "roi"); return; }
+    if (key === "o" && state.crop) { e.preventDefault(); setSource(state.source === "crop" ? "original" : "crop"); return; }
+    if (key === "m" && state.seg) { e.preventDefault(); setSegOn(!state.segOn); return; }
+    if ((e.key === "Delete" || e.key === "Backspace") && state.measures.length) {
+      e.preventDefault(); state.measures.pop(); renderMeasures(); drawOverlay(); return;
+    }
+    const b = $("windowSeg").querySelector(`button[data-key="${e.key}"]`);
+    if (!b || !state.crop) return;
+    e.preventDefault();
+    setWindow(b.dataset.w);
+  });
+  function setExpanded(on) {
+    document.body.classList.toggle("viewer-expanded", on);
+    $("expandViewer").firstChild.textContent = on ? "Exit" : "Expand";
+    $("expandViewer").title = on ? "Return to the normal layout (Esc or F)" : "Fill the window with the viewer (F); Esc to return";
+    if (on) $("canvas").focus();
+  }
+  $("expandViewer").onclick = () => setExpanded(!document.body.classList.contains("viewer-expanded"));
+
+  // Draggable divider between the image and results panels; the width is remembered in this browser.
+  const MIN_LEFT = 320, MIN_RIGHT = 360;
+  function setLeftWidth(px, save) {
+    const main = document.querySelector("main"), cs = getComputedStyle(main);
+    // Room for both panels: main's inner width minus the 12 px divider and its two 4 px gaps.
+    const inner = main.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 20;
+    const max = Math.max(MIN_LEFT, inner - MIN_RIGHT);
+    px = Math.round(Math.min(Math.max(px, MIN_LEFT), max));
+    document.documentElement.style.setProperty("--left-width", px + "px");
+    if (save) try { localStorage.setItem("radar.leftWidth", String(px)); } catch {}
+  }
+  const leftWidth = () => document.querySelector(".left").getBoundingClientRect().width;
+  try { const saved = Number(localStorage.getItem("radar.leftWidth")); if (saved) setLeftWidth(saved, false); } catch {}
+  window.addEventListener("resize", () => {
+    if (document.documentElement.style.getPropertyValue("--left-width")) setLeftWidth(leftWidth(), false);
+  });
+  $("splitter").addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    const origin = document.querySelector(".left").getBoundingClientRect().left;
+    document.body.classList.add("resizing");
+    const move = (ev) => setLeftWidth(ev.clientX - origin - 6, false);
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+      document.body.classList.remove("resizing");
+      setLeftWidth(leftWidth(), true);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+  });
+  $("splitter").ondblclick = () => {
+    document.documentElement.style.removeProperty("--left-width");
+    try { localStorage.removeItem("radar.leftWidth"); } catch {}
+  };
+  $("splitter").onkeydown = (e) => {
+    const d = { ArrowLeft: -40, ArrowRight: 40 }[e.key];
+    if (d) { e.preventDefault(); setLeftWidth(leftWidth() + d, true); }
+  };
+
+  $("slice").oninput = (e) => { if (view()) { view().index[state.plane] = Number(e.target.value); render(); } };
+  $("canvas").addEventListener("wheel", (e) => { e.preventDefault(); step(e.deltaY > 0 ? -1 : 1); }, { passive: false });
+
+  // Drawing a ruler or ROI: press on the image, drag, release.
+  $("canvas").addEventListener("pointerdown", (e) => {
+    if (!state.tool || !state.crop || e.button !== 0) return;
+    e.preventDefault();
+    const p = canvasPoint(e);  // read before focusing: focus must not scroll the image under the pointer
+    $("canvas").focus({ preventScroll: true });
+    state.drawing = { type: state.tool, source: state.source, plane: state.plane, index: view().index[state.plane], p0: p, p1: p };
+    const move = (ev) => { if (state.drawing) { state.drawing.p1 = canvasPoint(ev); drawOverlay(); } };
+    const finish = (keep) => () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", done);
+      window.removeEventListener("pointercancel", cancel);
+      const m = state.drawing && measure(state.drawing);
+      state.drawing = null;
+      const dx = m ? Math.abs(m.p1[0] - m.p0[0]) : 0, dy = m ? Math.abs(m.p1[1] - m.p0[1]) : 0;
+      if (keep && m && (m.type === "ruler" ? Math.hypot(dx, dy) >= 1 : dx >= 1 && dy >= 1)) state.measures.push(m);
+      renderMeasures();
+      drawOverlay();
+    };
+    const done = finish(true), cancel = finish(false);
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", done);
+    window.addEventListener("pointercancel", cancel);
+  });
+  $("canvas").addEventListener("pointermove", (e) => { state.hoverPt = canvasPoint(e); updateInfo(); });
+  $("canvas").addEventListener("pointerleave", () => { state.hoverPt = null; updateInfo(); });
+  new ResizeObserver(() => drawOverlay()).observe($("canvas"));
+
+  $("toolSeg").onclick = (e) => { const b = e.target.closest("button"); if (b && state.crop) setTool(b.dataset.tool); };
+  $("clearMeasures").onclick = () => { state.measures = []; renderMeasures(); drawOverlay(); };
+  $("measureList").onclick = (e) => {
+    const i = Number(e.target.dataset.i);
+    if (Number.isNaN(i)) return;
+    if (e.target.classList.contains("x")) {
+      state.measures.splice(i, 1); renderMeasures(); drawOverlay(); return;
+    }
+    const m = state.measures[i];
+    state.plane = m.plane;
+    setPressed("planeSeg", "plane", m.plane);
+    view(m.source).index[m.plane] = m.index;
+    if (m.source !== state.source) setSource(m.source); else render();
+  };
+  $("sourceSeg").onclick = (e) => { const b = e.target.closest("button"); if (b) setSource(b.dataset.source); };
+  $("exportCase").onclick = exportSummary;
+  $("canvas").onkeydown = (e) => {
+    const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 10, PageDown: -10 }[e.key];
+    if (d) { e.preventDefault(); step(d); }
+  };
+
+  $("tabs").onclick = (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    state.tab = b.dataset.tab;
+    renderPanels();
+  };
+  $("findSort").onclick = (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    state.findSort = b.dataset.sort; setPressed("findSort", "sort", state.findSort); renderFindings();
+  };
+  $("findSearch").oninput = renderFindings;
+  $("flaggedOnly").onchange = renderFindings;
+  $("organsAllRows").onchange = renderOrgans;
+  for (const id of ["findTable", "merlinTable", "organTable"]) {
+    $(id).onclick = (e) => {
+      const row = e.target.closest("tr[data-organ]");
+      if (!row || !row.dataset.organ) return;
+      state.selected = row.dataset.organ;
+      goToOrgan(row.dataset.organ);
+      renderResults();
+    };
+  }
+
+  loadMeta().catch(() => {}).finally(() => { resetResults(); pollStatus(); });
+})();
+</script>
+</body>
+</html>

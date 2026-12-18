@@ -1,0 +1,1176 @@
+{
+ "source": "Extracted from alibaba-damo-academy/damo-radar: RADAR_inference/inference_demo.py, inference_merlin_testset.py and docs/INFERENCE.md (AUCs on the Merlin test set)",
+ "organs": [
+  {
+   "key": "肾上腺",
+   "label": "Adrenal gland"
+  },
+  {
+   "key": "主动脉",
+   "label": "Aorta"
+  },
+  {
+   "key": "竖脊肌",
+   "label": "Erector spinae muscle"
+  },
+  {
+   "key": "脑",
+   "label": "Brain"
+  },
+  {
+   "key": "锁骨",
+   "label": "Clavicle"
+  },
+  {
+   "key": "大肠",
+   "label": "Large bowel"
+  },
+  {
+   "key": "十二指肠",
+   "label": "Duodenum"
+  },
+  {
+   "key": "食管",
+   "label": "Esophagus"
+  },
+  {
+   "key": "面部",
+   "label": "Face"
+  },
+  {
+   "key": "股骨",
+   "label": "Femur"
+  },
+  {
+   "key": "胆囊",
+   "label": "Gallbladder"
+  },
+  {
+   "key": "臀肌",
+   "label": "Gluteus muscle"
+  },
+  {
+   "key": "心脏",
+   "label": "Heart"
+  },
+  {
+   "key": "髋关节",
+   "label": "Hip joint"
+  },
+  {
+   "key": "肱骨",
+   "label": "Humerus"
+  },
+  {
+   "key": "髂动脉",
+   "label": "Iliac artery"
+  },
+  {
+   "key": "髂静脉",
+   "label": "Iliac vena"
+  },
+  {
+   "key": "髂腰肌",
+   "label": "Iliopsoas muscle"
+  },
+  {
+   "key": "下腔静脉",
+   "label": "Inferior vena cava"
+  },
+  {
+   "key": "肾",
+   "label": "Kidney"
+  },
+  {
+   "key": "肝",
+   "label": "Liver"
+  },
+  {
+   "key": "肺",
+   "label": "Lung"
+  },
+  {
+   "key": "胰腺",
+   "label": "Pancreas"
+  },
+  {
+   "key": "门静脉",
+   "label": "Portal vein"
+  },
+  {
+   "key": "肺动脉",
+   "label": "Pulmonary artery"
+  },
+  {
+   "key": "肋骨",
+   "label": "Rib"
+  },
+  {
+   "key": "骶骨",
+   "label": "Sacrum"
+  },
+  {
+   "key": "肩胛骨",
+   "label": "Scapula"
+  },
+  {
+   "key": "小肠",
+   "label": "Small bowel"
+  },
+  {
+   "key": "脾",
+   "label": "Spleen"
+  },
+  {
+   "key": "胃",
+   "label": "Stomach"
+  },
+  {
+   "key": "气管",
+   "label": "Trachea"
+  },
+  {
+   "key": "膀胱",
+   "label": "Bladder"
+  },
+  {
+   "key": "颈椎",
+   "label": "Cervical vertebrae"
+  },
+  {
+   "key": "腰椎",
+   "label": "Lumbar vertebrae"
+  },
+  {
+   "key": "胸椎",
+   "label": "Thoracic vertebrae"
+  }
+ ],
+ "radct": [
+  {
+   "key": "主动脉_主动脉夹层",
+   "organ": "主动脉",
+   "label": "Aortic dissection",
+   "english": "Aorta_Aortic dissection"
+  },
+  {
+   "key": "主动脉_主动脉瘤",
+   "organ": "主动脉",
+   "label": "Aortic aneurysm",
+   "english": "Aorta_Aortic aneurysm"
+  },
+  {
+   "key": "主动脉_粥样硬化",
+   "organ": "主动脉",
+   "label": "Atherosclerosis",
+   "english": "Aorta_Atherosclerosis"
+  },
+  {
+   "key": "主动脉_钙化",
+   "organ": "主动脉",
+   "label": "Calcification",
+   "english": "Aorta_Calcification"
+  },
+  {
+   "key": "十二指肠_占位",
+   "organ": "十二指肠",
+   "label": "Mass",
+   "english": "Duodenum_Mass"
+  },
+  {
+   "key": "十二指肠_囊袋状突出影",
+   "organ": "十二指肠",
+   "label": "Saccular outpouching",
+   "english": "Duodenum_Saccular outpouching"
+  },
+  {
+   "key": "十二指肠_憩室",
+   "organ": "十二指肠",
+   "label": "Diverticulum",
+   "english": "Duodenum_Diverticulum"
+  },
+  {
+   "key": "十二指肠_梗阻",
+   "organ": "十二指肠",
+   "label": "Obstruction",
+   "english": "Duodenum_Obstruction"
+  },
+  {
+   "key": "十二指肠_溃疡",
+   "organ": "十二指肠",
+   "label": "Ulcer",
+   "english": "Duodenum_Ulcer"
+  },
+  {
+   "key": "大肠_克罗恩病",
+   "organ": "大肠",
+   "label": "Crohn's disease",
+   "english": "Large bowel_Crohn's disease"
+  },
+  {
+   "key": "大肠_大肠（壁）钙化",
+   "organ": "大肠",
+   "label": "Mural calcification",
+   "english": "Large bowel_Mural calcification"
+  },
+  {
+   "key": "大肠_急慢性（结）肠炎",
+   "organ": "大肠",
+   "label": "Colitis",
+   "english": "Large bowel_Colitis"
+  },
+  {
+   "key": "大肠_浆膜面毛糙",
+   "organ": "大肠",
+   "label": "Serosal surface irregularity",
+   "english": "Large bowel_Serosal surface irregularity"
+  },
+  {
+   "key": "大肠_溃疡性结肠炎",
+   "organ": "大肠",
+   "label": "Ulcerative colitis",
+   "english": "Large bowel_Ulcerative colitis"
+  },
+  {
+   "key": "大肠_直肠癌",
+   "organ": "大肠",
+   "label": "Rectal cancer",
+   "english": "Large bowel_Rectal cancer"
+  },
+  {
+   "key": "大肠_积液积气",
+   "organ": "大肠",
+   "label": "Gas and fluid accumulation",
+   "english": "Large bowel_Gas and fluid accumulation"
+  },
+  {
+   "key": "大肠_结肠癌",
+   "organ": "大肠",
+   "label": "Colon cancer",
+   "english": "Large bowel_Colon cancer"
+  },
+  {
+   "key": "大肠_肠壁毛糙",
+   "organ": "大肠",
+   "label": "Wall irregularity",
+   "english": "Large bowel_Wall irregularity"
+  },
+  {
+   "key": "大肠_肠壁水肿",
+   "organ": "大肠",
+   "label": "Wall edema",
+   "english": "Large bowel_Wall edema"
+  },
+  {
+   "key": "大肠_肠套叠",
+   "organ": "大肠",
+   "label": "Intussusception",
+   "english": "Large bowel_Intussusception"
+  },
+  {
+   "key": "大肠_肠憩室",
+   "organ": "大肠",
+   "label": "Diverticulum",
+   "english": "Large bowel_Diverticulum"
+  },
+  {
+   "key": "大肠_肠梗阻",
+   "organ": "大肠",
+   "label": "Obstruction",
+   "english": "Large bowel_Obstruction"
+  },
+  {
+   "key": "大肠_肠穿孔",
+   "organ": "大肠",
+   "label": "Perforation",
+   "english": "Large bowel_Perforation"
+  },
+  {
+   "key": "大肠_肠道扩张",
+   "organ": "大肠",
+   "label": "Dilatation",
+   "english": "Large bowel_Dilatation"
+  },
+  {
+   "key": "大肠_脂肪间隙模糊",
+   "organ": "大肠",
+   "label": "Blurring of fat planes",
+   "english": "Large bowel_Blurring of fat planes"
+  },
+  {
+   "key": "大肠_阑尾炎",
+   "organ": "大肠",
+   "label": "Appendicitis",
+   "english": "Large bowel_Appendicitis"
+  },
+  {
+   "key": "大肠_阑尾粪石",
+   "organ": "大肠",
+   "label": "Appendicolith",
+   "english": "Large bowel_Appendicolith"
+  },
+  {
+   "key": "小肠_克罗恩病",
+   "organ": "小肠",
+   "label": "Crohn's disease",
+   "english": "Small bowel_Crohn's disease"
+  },
+  {
+   "key": "小肠_套叠",
+   "organ": "小肠",
+   "label": "Intussusception",
+   "english": "Small bowel_Intussusception"
+  },
+  {
+   "key": "小肠_扭转",
+   "organ": "小肠",
+   "label": "Volvulus",
+   "english": "Small bowel_Volvulus"
+  },
+  {
+   "key": "小肠_梗阻",
+   "organ": "小肠",
+   "label": "Obstruction",
+   "english": "Small bowel_Obstruction"
+  },
+  {
+   "key": "小肠_淋巴瘤",
+   "organ": "小肠",
+   "label": "Lymphoma",
+   "english": "Small bowel_Lymphoma"
+  },
+  {
+   "key": "小肠_积气积液",
+   "organ": "小肠",
+   "label": "Gas and fluid accumulation",
+   "english": "Small bowel_Gas and fluid accumulation"
+  },
+  {
+   "key": "小肠_系膜指膜炎",
+   "organ": "小肠",
+   "label": "Mesenteric panniculitis",
+   "english": "Small bowel_Mesenteric panniculitis"
+  },
+  {
+   "key": "小肠_系膜淋巴结肿大",
+   "organ": "小肠",
+   "label": "Mesenteric lymphadenopathy",
+   "english": "Small bowel_Mesenteric lymphadenopathy"
+  },
+  {
+   "key": "小肠_肠壁增厚",
+   "organ": "小肠",
+   "label": "Wall thickening",
+   "english": "Small bowel_Wall thickening"
+  },
+  {
+   "key": "小肠_肠管扩张",
+   "organ": "小肠",
+   "label": "Dilatation",
+   "english": "Small bowel_Dilatation"
+  },
+  {
+   "key": "小肠_脂肪瘤",
+   "organ": "小肠",
+   "label": "Lipoma",
+   "english": "Small bowel_Lipoma"
+  },
+  {
+   "key": "小肠_间质瘤（胃肠间质瘤-gist）",
+   "organ": "小肠",
+   "label": "Gastrointestinal stromal tumor",
+   "english": "Small bowel_Gastrointestinal stromal tumor"
+  },
+  {
+   "key": "小肠_（急慢性）小肠炎",
+   "organ": "小肠",
+   "label": "Enteritis",
+   "english": "Small bowel_Enteritis"
+  },
+  {
+   "key": "心脏_心包积液",
+   "organ": "心脏",
+   "label": "Pericardial effusion",
+   "english": "Heart_Pericardial effusion"
+  },
+  {
+   "key": "心脏_心影（脏）增大",
+   "organ": "心脏",
+   "label": "Cardiomegaly",
+   "english": "Heart_Cardiomegaly"
+  },
+  {
+   "key": "肋骨_转移瘤（乳腺癌 骨转移）",
+   "organ": "肋骨",
+   "label": "Metastasis",
+   "english": "Rib_Metastasis"
+  },
+  {
+   "key": "肋骨_骨折",
+   "organ": "肋骨",
+   "label": "Fracture",
+   "english": "Rib_Fracture"
+  },
+  {
+   "key": "肋骨_骨质破坏",
+   "organ": "肋骨",
+   "label": "Bone destruction",
+   "english": "Rib_Bone destruction"
+  },
+  {
+   "key": "肝_低密度影",
+   "organ": "肝",
+   "label": "Hypoattenuating lesion",
+   "english": "Liver_Hypoattenuating lesion"
+  },
+  {
+   "key": "肝_格林森鞘积液",
+   "organ": "肝",
+   "label": "Periportal edema",
+   "english": "Liver_Periportal edema"
+  },
+  {
+   "key": "肝_比例失调",
+   "organ": "肝",
+   "label": "Lobar volume disproportion",
+   "english": "Liver_Lobar volume disproportion"
+  },
+  {
+   "key": "肝_波浪状改变",
+   "organ": "肝",
+   "label": "Undulating contour",
+   "english": "Liver_Undulating contour"
+  },
+  {
+   "key": "肝_硬化",
+   "organ": "肝",
+   "label": "Cirrhosis",
+   "english": "Liver_Cirrhosis"
+  },
+  {
+   "key": "肝_结节状强化",
+   "organ": "肝",
+   "label": "Nodular enhancement",
+   "english": "Liver_Nodular enhancement"
+  },
+  {
+   "key": "肝_肝内胆管扩张",
+   "organ": "肝",
+   "label": "Intrahepatic bile duct dilatation",
+   "english": "Liver_Intrahepatic bile duct dilatation"
+  },
+  {
+   "key": "肝_肝内胆管结石",
+   "organ": "肝",
+   "label": "Hepatolithiasis",
+   "english": "Liver_Hepatolithiasis"
+  },
+  {
+   "key": "肝_肝内钙化灶",
+   "organ": "肝",
+   "label": "Intrahepatic calcification",
+   "english": "Liver_Intrahepatic calcification"
+  },
+  {
+   "key": "肝_肝囊肿",
+   "organ": "肝",
+   "label": "Cyst",
+   "english": "Liver_Cyst"
+  },
+  {
+   "key": "肝_肝细胞癌",
+   "organ": "肝",
+   "label": "Hepatocellular carcinoma",
+   "english": "Liver_Hepatocellular carcinoma"
+  },
+  {
+   "key": "肝_肝胆管内高密度影",
+   "organ": "肝",
+   "label": "Hyperattenuating lesion in intrahepatic bile ducts",
+   "english": "Liver_Hyperattenuating lesion in intrahepatic bile ducts"
+  },
+  {
+   "key": "肝_肝血管瘤",
+   "organ": "肝",
+   "label": "Hemangioma",
+   "english": "Liver_Hemangioma"
+  },
+  {
+   "key": "肝_胆管癌",
+   "organ": "肝",
+   "label": "Intrahepatic cholangiocarcinoma",
+   "english": "Liver_Intrahepatic cholangiocarcinoma"
+  },
+  {
+   "key": "肝_脂肪肝",
+   "organ": "肝",
+   "label": "Steatotic liver disease",
+   "english": "Liver_Steatotic liver disease"
+  },
+  {
+   "key": "肝_脓肿",
+   "organ": "肝",
+   "label": "Abscess",
+   "english": "Liver_Abscess"
+  },
+  {
+   "key": "肝_转移瘤",
+   "organ": "肝",
+   "label": "Metastasis",
+   "english": "Liver_Metastasis"
+  },
+  {
+   "key": "肝_边缘不规则",
+   "organ": "肝",
+   "label": "Irregular margin",
+   "english": "Liver_Irregular margin"
+  },
+  {
+   "key": "肺_斑片影",
+   "organ": "肺",
+   "label": "Patchy opacity",
+   "english": "Lung_Patchy opacity"
+  },
+  {
+   "key": "肺_气胸",
+   "organ": "肺",
+   "label": "Pneumothorax",
+   "english": "Lung_Pneumothorax"
+  },
+  {
+   "key": "肺_结节",
+   "organ": "肺",
+   "label": "Nodule",
+   "english": "Lung_Nodule"
+  },
+  {
+   "key": "肺_肺占位",
+   "organ": "肺",
+   "label": "Mass",
+   "english": "Lung_Mass"
+  },
+  {
+   "key": "肺_肺萎陷",
+   "organ": "肺",
+   "label": "Pulmonary collapse",
+   "english": "Lung_Pulmonary collapse"
+  },
+  {
+   "key": "肺_胸腔积液",
+   "organ": "肺",
+   "label": "Pleural effusion",
+   "english": "Lung_Pleural effusion"
+  },
+  {
+   "key": "肺_膨胀不全",
+   "organ": "肺",
+   "label": "Atelectasis",
+   "english": "Lung_Atelectasis"
+  },
+  {
+   "key": "肺_转移瘤",
+   "organ": "肺",
+   "label": "Metastasis",
+   "english": "Lung_Metastasis"
+  },
+  {
+   "key": "肺_钙化灶",
+   "organ": "肺",
+   "label": "Calcification",
+   "english": "Lung_Calcification"
+  },
+  {
+   "key": "肺_高密度影",
+   "organ": "肺",
+   "label": "Hyperattenuating opacity",
+   "english": "Lung_Hyperattenuating opacity"
+  },
+  {
+   "key": "肾_低密度影",
+   "organ": "肾",
+   "label": "Hypoattenuating lesion",
+   "english": "Kidney_Hypoattenuating lesion"
+  },
+  {
+   "key": "肾_囊肿",
+   "organ": "肾",
+   "label": "Cyst",
+   "english": "Kidney_Cyst"
+  },
+  {
+   "key": "肾_多囊肾",
+   "organ": "肾",
+   "label": "Polycystic kidney disease",
+   "english": "Kidney_Polycystic kidney disease"
+  },
+  {
+   "key": "肾_实质变薄",
+   "organ": "肾",
+   "label": "Parenchymal thinning",
+   "english": "Kidney_Parenchymal thinning"
+  },
+  {
+   "key": "肾_无强化囊性灶",
+   "organ": "肾",
+   "label": "Nonenhancing cystic lesion",
+   "english": "Kidney_Nonenhancing cystic lesion"
+  },
+  {
+   "key": "肾_肾动脉瘤",
+   "organ": "肾",
+   "label": "Renal artery aneurysm",
+   "english": "Kidney_Renal artery aneurysm"
+  },
+  {
+   "key": "肾_肾盂扩张",
+   "organ": "肾",
+   "label": "Renal pelvic dilatation",
+   "english": "Kidney_Renal pelvic dilatation"
+  },
+  {
+   "key": "肾_肾盂癌",
+   "organ": "肾",
+   "label": "Renal pelvic cancer",
+   "english": "Kidney_Renal pelvic cancer"
+  },
+  {
+   "key": "肾_肾盂积水",
+   "organ": "肾",
+   "label": "Hydronephrosis",
+   "english": "Kidney_Hydronephrosis"
+  },
+  {
+   "key": "肾_肾细胞癌（透明细胞癌）",
+   "organ": "肾",
+   "label": "Renal cell carcinoma",
+   "english": "Kidney_Renal cell carcinoma"
+  },
+  {
+   "key": "肾_肾萎缩",
+   "organ": "肾",
+   "label": "Atrophy",
+   "english": "Kidney_Atrophy"
+  },
+  {
+   "key": "肾_肾血管平滑肌脂肪瘤",
+   "organ": "肾",
+   "label": "Angiomyolipoma",
+   "english": "Kidney_Angiomyolipoma"
+  },
+  {
+   "key": "肾_肾（盂）结石",
+   "organ": "肾",
+   "label": "Nephrolithiasis",
+   "english": "Kidney_Nephrolithiasis"
+  },
+  {
+   "key": "肾_高密度影",
+   "organ": "肾",
+   "label": "Hyperattenuating lesion",
+   "english": "Kidney_Hyperattenuating lesion"
+  },
+  {
+   "key": "肾上腺_增生",
+   "organ": "肾上腺",
+   "label": "Hyperplasia",
+   "english": "Adrenal gland_Hyperplasia"
+  },
+  {
+   "key": "肾上腺_结节",
+   "organ": "肾上腺",
+   "label": "Nodule",
+   "english": "Adrenal gland_Nodule"
+  },
+  {
+   "key": "肾上腺_脂肪瘤",
+   "organ": "肾上腺",
+   "label": "Lipoma",
+   "english": "Adrenal gland_Lipoma"
+  },
+  {
+   "key": "肾上腺_腺瘤",
+   "organ": "肾上腺",
+   "label": "Adenoma",
+   "english": "Adrenal gland_Adenoma"
+  },
+  {
+   "key": "肾上腺_转移瘤",
+   "organ": "肾上腺",
+   "label": "Metastasis",
+   "english": "Adrenal gland_Metastasis"
+  },
+  {
+   "key": "肾上腺_钙化",
+   "organ": "肾上腺",
+   "label": "Calcification",
+   "english": "Adrenal gland_Calcification"
+  },
+  {
+   "key": "胃_壁水肿",
+   "organ": "胃",
+   "label": "Wall edema",
+   "english": "Stomach_Wall edema"
+  },
+  {
+   "key": "胃_扩张",
+   "organ": "胃",
+   "label": "Dilatation",
+   "english": "Stomach_Dilatation"
+  },
+  {
+   "key": "胃_胃底静脉曲张",
+   "organ": "胃",
+   "label": "Gastric fundal varices",
+   "english": "Stomach_Gastric fundal varices"
+  },
+  {
+   "key": "胃_胃溃疡",
+   "organ": "胃",
+   "label": "Ulcer",
+   "english": "Stomach_Ulcer"
+  },
+  {
+   "key": "胃_胃癌",
+   "organ": "胃",
+   "label": "Gastric cancer",
+   "english": "Stomach_Gastric cancer"
+  },
+  {
+   "key": "胃_间质瘤（gist）",
+   "organ": "胃",
+   "label": "Gastrointestinal stromal tumor (GIST)",
+   "english": "Stomach_Gastrointestinal stromal tumor (GIST)"
+  },
+  {
+   "key": "胆囊_结石",
+   "organ": "胆囊",
+   "label": "Cholecystolithiasis",
+   "english": "Gallbladder_Cholecystolithiasis"
+  },
+  {
+   "key": "胆囊_结节状致密影",
+   "organ": "胆囊",
+   "label": "Nodular stone-like hyperattenuating lesion",
+   "english": "Gallbladder_Nodular stone-like hyperattenuating lesion"
+  },
+  {
+   "key": "胆囊_胆囊增大",
+   "organ": "胆囊",
+   "label": "Distention",
+   "english": "Gallbladder_Distention"
+  },
+  {
+   "key": "胆囊_胆囊炎",
+   "organ": "胆囊",
+   "label": "Cholecystitis",
+   "english": "Gallbladder_Cholecystitis"
+  },
+  {
+   "key": "胆囊_胆囊癌",
+   "organ": "胆囊",
+   "label": "Gallbladder cancer",
+   "english": "Gallbladder_Gallbladder cancer"
+  },
+  {
+   "key": "胆囊_胆囊腺肌症",
+   "organ": "胆囊",
+   "label": "Adenomyomatosis",
+   "english": "Gallbladder_Adenomyomatosis"
+  },
+  {
+   "key": "胆囊_胆管壁增厚",
+   "organ": "胆囊",
+   "label": "Extrahepatic bile duct wall thickening",
+   "english": "Gallbladder_Extrahepatic bile duct wall thickening"
+  },
+  {
+   "key": "胆囊_胆管扩张",
+   "organ": "胆囊",
+   "label": "Extrahepatic bile duct dilatation",
+   "english": "Gallbladder_Extrahepatic bile duct dilatation"
+  },
+  {
+   "key": "胆囊_胆管炎",
+   "organ": "胆囊",
+   "label": "Cholangitis",
+   "english": "Gallbladder_Cholangitis"
+  },
+  {
+   "key": "胆囊_胆管癌",
+   "organ": "胆囊",
+   "label": "Cholangiocarcinoma",
+   "english": "Gallbladder_Cholangiocarcinoma"
+  },
+  {
+   "key": "胆囊_胆管积气",
+   "organ": "胆囊",
+   "label": "Pneumobilia",
+   "english": "Gallbladder_Pneumobilia"
+  },
+  {
+   "key": "胆囊_胆管结石",
+   "organ": "胆囊",
+   "label": "Extrahepatic bile duct stone",
+   "english": "Gallbladder_Extrahepatic bile duct stone"
+  },
+  {
+   "key": "胆囊_高密度影",
+   "organ": "胆囊",
+   "label": "Hyperattenuating lesion",
+   "english": "Gallbladder_Hyperattenuating lesion"
+  },
+  {
+   "key": "胆囊_黄色肉芽肿",
+   "organ": "胆囊",
+   "label": "Xanthogranuloma",
+   "english": "Gallbladder_Xanthogranuloma"
+  },
+  {
+   "key": "胰腺_低密度影",
+   "organ": "胰腺",
+   "label": "Low-density lesion",
+   "english": "Pancreas_Low-density lesion"
+  },
+  {
+   "key": "胰腺_囊肿",
+   "organ": "胰腺",
+   "label": "Cyst",
+   "english": "Pancreas_Cyst"
+  },
+  {
+   "key": "胰腺_围脂肪间隙模糊",
+   "organ": "胰腺",
+   "label": "Blurring of peripancreatic fat planes",
+   "english": "Pancreas_Blurring of peripancreatic fat planes"
+  },
+  {
+   "key": "胰腺_肿瘤或胰腺癌",
+   "organ": "胰腺",
+   "label": "Pancreatic cancer",
+   "english": "Pancreas_Pancreatic cancer"
+  },
+  {
+   "key": "胰腺_胰周假性囊肿",
+   "organ": "胰腺",
+   "label": "Peripancreatic pseudocyst",
+   "english": "Pancreas_Peripancreatic pseudocyst"
+  },
+  {
+   "key": "胰腺_胰管扩张",
+   "organ": "胰腺",
+   "label": "Pancreatic duct dilatation",
+   "english": "Pancreas_Pancreatic duct dilatation"
+  },
+  {
+   "key": "胰腺_胰管结石",
+   "organ": "胰腺",
+   "label": "Pancreatic duct calculus",
+   "english": "Pancreas_Pancreatic duct calculus"
+  },
+  {
+   "key": "胰腺_胰腺炎",
+   "organ": "胰腺",
+   "label": "Pancreatitis",
+   "english": "Pancreas_Pancreatitis"
+  },
+  {
+   "key": "胰腺_胰腺饱满",
+   "organ": "胰腺",
+   "label": "Enlargement",
+   "english": "Pancreas_Enlargement"
+  },
+  {
+   "key": "胰腺_萎缩",
+   "organ": "胰腺",
+   "label": "Atrophy",
+   "english": "Pancreas_Atrophy"
+  },
+  {
+   "key": "脾_低密度灶",
+   "organ": "脾",
+   "label": "Hypoattenuating lesion",
+   "english": "Spleen_Hypoattenuating lesion"
+  },
+  {
+   "key": "脾_副脾",
+   "organ": "脾",
+   "label": "Accessory spleen",
+   "english": "Spleen_Accessory spleen"
+  },
+  {
+   "key": "脾_囊肿",
+   "organ": "脾",
+   "label": "Cyst",
+   "english": "Spleen_Cyst"
+  },
+  {
+   "key": "脾_梗死",
+   "organ": "脾",
+   "label": "Infarction",
+   "english": "Spleen_Infarction"
+  },
+  {
+   "key": "脾_片状低密度区",
+   "organ": "脾",
+   "label": "Patchy hypoattenuating lesion",
+   "english": "Spleen_Patchy hypoattenuating lesion"
+  },
+  {
+   "key": "脾_脾大",
+   "organ": "脾",
+   "label": "Splenomegaly",
+   "english": "Spleen_Splenomegaly"
+  },
+  {
+   "key": "脾_脾脏淋巴瘤",
+   "organ": "脾",
+   "label": "Lymphoma",
+   "english": "Spleen_Lymphoma"
+  },
+  {
+   "key": "脾_钙化",
+   "organ": "脾",
+   "label": "Calcification",
+   "english": "Spleen_Calcification"
+  },
+  {
+   "key": "膀胱_憩室",
+   "organ": "膀胱",
+   "label": "Diverticulum",
+   "english": "Bladder_Diverticulum"
+  },
+  {
+   "key": "膀胱_结石",
+   "organ": "膀胱",
+   "label": "Stone",
+   "english": "Bladder_Stone"
+  },
+  {
+   "key": "膀胱_膀胱壁毛糙",
+   "organ": "膀胱",
+   "label": "Wall irregularity",
+   "english": "Bladder_Wall irregularity"
+  },
+  {
+   "key": "膀胱_膀胱炎",
+   "organ": "膀胱",
+   "label": "Cystitis",
+   "english": "Bladder_Cystitis"
+  },
+  {
+   "key": "膀胱_膀胱癌",
+   "organ": "膀胱",
+   "label": "Bladder cancer",
+   "english": "Bladder_Bladder cancer"
+  },
+  {
+   "key": "膀胱_软组织密度影",
+   "organ": "膀胱",
+   "label": "Soft-tissue attenuation lesion",
+   "english": "Bladder_Soft-tissue attenuation lesion"
+  },
+  {
+   "key": "门静脉_增宽",
+   "organ": "门静脉",
+   "label": "Dilatation",
+   "english": "Portal vein_Dilatation"
+  },
+  {
+   "key": "门静脉_栓塞",
+   "organ": "门静脉",
+   "label": "Thrombosis",
+   "english": "Portal vein_Thrombosis"
+  },
+  {
+   "key": "门静脉_高压",
+   "organ": "门静脉",
+   "label": "Hypertension",
+   "english": "Portal vein_Hypertension"
+  },
+  {
+   "key": "食管_增粗迂曲血管影",
+   "organ": "食管",
+   "label": "Dilated and tortuous tubular opacities",
+   "english": "Esophagus_Dilated and tortuous tubular opacities"
+  },
+  {
+   "key": "食管_管壁增厚",
+   "organ": "食管",
+   "label": "Wall thickening",
+   "english": "Esophagus_Wall thickening"
+  },
+  {
+   "key": "食管_裂孔疝",
+   "organ": "食管",
+   "label": "Hiatal hernia",
+   "english": "Esophagus_Hiatal hernia"
+  },
+  {
+   "key": "食管_静脉扩张迂曲",
+   "organ": "食管",
+   "label": "Dilated and tortuous veins",
+   "english": "Esophagus_Dilated and tortuous veins"
+  },
+  {
+   "key": "食管_静脉曲张",
+   "organ": "食管",
+   "label": "Varices",
+   "english": "Esophagus_Varices"
+  },
+  {
+   "key": "骶骨_骨炎",
+   "organ": "骶骨",
+   "label": "Osteitis",
+   "english": "Sacrum_Osteitis"
+  }
+ ],
+ "merlin": [
+  {
+   "key": "主动脉_主动脉瘤",
+   "organ": "主动脉",
+   "label": "Abdominal aortic aneurysm",
+   "merlin_name": "abdominal_aortic_aneurysm",
+   "damo_auc": 0.9903
+  },
+  {
+   "key": "主动脉_粥样硬化",
+   "organ": "主动脉",
+   "label": "Atherosclerosis",
+   "merlin_name": "atherosclerosis",
+   "damo_auc": 0.8739
+  },
+  {
+   "key": "大肠_粘膜下水肿",
+   "organ": "大肠",
+   "label": "Submucosal edema",
+   "merlin_name": "submucosal_edema",
+   "damo_auc": 0.8879
+  },
+  {
+   "key": "大肠_阑尾炎",
+   "organ": "大肠",
+   "label": "Appendicitis",
+   "merlin_name": "appendicitis",
+   "damo_auc": 0.7621
+  },
+  {
+   "key": "小肠_梗阻",
+   "organ": "小肠",
+   "label": "Bowel obstruction",
+   "merlin_name": "bowel_obstruction",
+   "damo_auc": 0.9704
+  },
+  {
+   "key": "心脏_主动脉瓣钙化",
+   "organ": "心脏",
+   "label": "Aortic valve calcification",
+   "merlin_name": "aortic_valve_calcification",
+   "damo_auc": 0.8436
+  },
+  {
+   "key": "心脏_心影（脏）增大",
+   "organ": "心脏",
+   "label": "Cardiomegaly",
+   "merlin_name": "cardiomegaly",
+   "damo_auc": 0.8724
+  },
+  {
+   "key": "肝_肝内胆管扩张",
+   "organ": "肝",
+   "label": "Biliary ductal dilation",
+   "merlin_name": "biliary_ductal_dilation",
+   "damo_auc": 0.8711
+  },
+  {
+   "key": "肝_肝大",
+   "organ": "肝",
+   "label": "Hepatomegaly",
+   "merlin_name": "hepatomegaly",
+   "damo_auc": 0.8988
+  },
+  {
+   "key": "肝_脂肪肝",
+   "organ": "肝",
+   "label": "Hepatic steatosis",
+   "merlin_name": "hepatic_steatosis",
+   "damo_auc": 0.8917
+  },
+  {
+   "key": "肺_胸腔积液",
+   "organ": "肺",
+   "label": "Pleural effusion",
+   "merlin_name": "pleural_effusion",
+   "damo_auc": 0.9574
+  },
+  {
+   "key": "肺_膨胀不全",
+   "organ": "肺",
+   "label": "Atelectasis",
+   "merlin_name": "atelectasis",
+   "damo_auc": 0.7091
+  },
+  {
+   "key": "肾_低密度影",
+   "organ": "肾",
+   "label": "Renal hypodensities",
+   "merlin_name": "renal_hypodensities",
+   "damo_auc": 0.9122
+  },
+  {
+   "key": "肾_囊肿",
+   "organ": "肾",
+   "label": "Renal cyst",
+   "merlin_name": "renal_cyst",
+   "damo_auc": 0.9426
+  },
+  {
+   "key": "肾_肾积水",
+   "organ": "肾",
+   "label": "Hydronephrosis",
+   "merlin_name": "hydronephrosis",
+   "damo_auc": 0.88
+  },
+  {
+   "key": "胆囊_结石",
+   "organ": "胆囊",
+   "label": "Gallstones",
+   "merlin_name": "gallstones",
+   "damo_auc": 0.9193
+  },
+  {
+   "key": "胰腺_萎缩",
+   "organ": "胰腺",
+   "label": "Pancreatic atrophy",
+   "merlin_name": "pancreatic_atrophy",
+   "damo_auc": 0.9356
+  },
+  {
+   "key": "脾_脾大",
+   "organ": "脾",
+   "label": "Splenomegaly",
+   "merlin_name": "splenomegaly",
+   "damo_auc": 0.9682
+  },
+  {
+   "key": "腰椎_骨折",
+   "organ": "腰椎",
+   "label": "Fracture",
+   "merlin_name": "fracture",
+   "damo_auc": 0.6834
+  },
+  {
+   "key": "食管_裂孔疝",
+   "organ": "食管",
+   "label": "Hiatal hernia",
+   "merlin_name": "hiatal_hernia",
+   "damo_auc": 0.8601
+  },
+  {
+   "key": "胆囊_术后胆囊缺失",
+   "organ": "胆囊",
+   "label": "Surgically absent gallbladder",
+   "merlin_name": "surgically_absent_gallbladder",
+   "damo_auc": 0.9234
+  }
+ ]
+}

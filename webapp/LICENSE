@@ -1,0 +1,17 @@
+The RADAR reader (this folder) is released under the Creative Commons
+Attribution-NonCommercial-ShareAlike 4.0 International License (CC BY-NC-SA 4.0),
+the same license as RADAR itself; the full text is in ../LICENSE and at
+https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode
+
+radar_model.py and preprocess.py adapt and partly copy code from
+alibaba-damo-academy/damo-radar (RADAR_inference/inference_demo.py),
+Copyright DAMO Academy, Alibaba Group, CC BY-NC-SA 4.0.
+
+The rest of this folder (server.py, convert.py, mock.py, make_labels.py,
+check_demo.py, the tests and static/index.html) is new or comes from the
+author's own NV-Reason-CT and Merlin readers, and is offered under the same
+CC BY-NC-SA 4.0 terms so the folder has a single license.
+
+RADAR's weights (huggingface.co/radar-generalist) are CC BY-NC-SA 4.0:
+non-commercial use only. The model is intended for research purposes only
+and is not for clinical use.
