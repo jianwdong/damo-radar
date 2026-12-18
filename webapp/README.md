@@ -27,12 +27,12 @@ display image keeps only the values inside its export window, so export with a w
 
 ## Run it
 
-The reader lives in a `webapp/` folder inside a clone of DAMO's repository: it imports
+The reader lives in the `webapp/` folder of this fork of DAMO's repository: it imports
 RADAR's network from `RADAR_inference/` and reads the weights from `ckpt/`.
 
 ```bash
-git clone https://github.com/alibaba-damo-academy/damo-radar.git
-cd damo-radar                       # put this webapp/ folder here if it is not already
+git clone https://github.com/jianwdong/damo-radar.git
+cd damo-radar
 conda create -y -n radar python=3.10
 conda activate radar
 pip install -r webapp/requirements.txt
